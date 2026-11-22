@@ -30,6 +30,14 @@ CLOUDS = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0
           "<rect x='34' y='7' width='8' height='1'/><rect x='30' y='8' width='18' height='2'/><rect x='33' y='10' width='10' height='1'/>"
           "<rect x='54' y='3' width='6' height='2'/></g></svg>")
 
+# 16x16 grass block for the browser tab, drawn for this page.
+FAVICON = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'>"
+           "<rect width='16' height='16' fill='%23866043'/><rect width='16' height='5' fill='%235d9e2f'/>"
+           "<g fill='%2379c241'><rect x='2' y='1' width='2' height='1'/><rect x='9' y='0' width='2' height='2'/><rect x='13' y='2' width='2' height='1'/><rect x='5' y='3' width='1' height='1'/></g>"
+           "<g fill='%235d9e2f'><rect x='1' y='5' width='1' height='2'/><rect x='4' y='5' width='2' height='1'/><rect x='8' y='5' width='1' height='3'/><rect x='12' y='5' width='2' height='2'/><rect x='15' y='5' width='1' height='1'/></g>"
+           "<g fill='%23593d29'><rect x='3' y='9' width='2' height='1'/><rect x='10' y='10' width='1' height='2'/><rect x='6' y='13' width='2' height='1'/><rect x='13' y='13' width='1' height='1'/></g>"
+           "<g fill='%23b9855c'><rect x='1' y='11' width='1' height='1'/><rect x='7' y='8' width='1' height='1'/><rect x='12' y='9' width='1' height='1'/><rect x='3' y='14' width='1' height='1'/></g></svg>")
+
 # 8x6 pixel crown drawn for this page, shown before each first-place name.
 CROWN = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'>"
          "<g fill='%23f7c32e'><rect x='0' width='1' height='5'/><rect x='7' width='1' height='5'/><rect x='3' width='2' height='5'/>"
@@ -175,6 +183,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {base}<title>{title}</title>
+<link rel="icon" href="{icon}">
 <style>{css}</style>
 </head>
 <body>
@@ -187,7 +196,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 {extra}<script>{script}</script>
 </body>
 </html>
-""".format(base=base, title=escape(title), heading=escape(heading), css=CSS, body=body, toast=toast, extra=extra, script=script,
+""".format(icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS, body=body, toast=toast, extra=extra, script=script,
            iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
 
 
