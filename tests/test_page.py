@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mcstats.page import render_page, render_player_page, write_page
+from mcstats.page import render_page, render_player_page, render_players_page, write_page
 from mcstats.stats import load_players
 
 FIXTURES = (Path(__file__).parent / "fixtures").resolve()
@@ -232,6 +232,36 @@ class PlayerPageTests(unittest.TestCase):
         self.assertIn("<h1>&lt;Nova&gt;</h1>", html)
         self.assertIn("Nothing yet.", html)
         self.assertNotIn("<Nova>", html)
+
+
+class PlayersPageTests(unittest.TestCase):
+    def setUp(self):
+        self.players = load_players(FIXTURES)
+        self.html = render_players_page(self.players)
+
+    def test_leaderboard_turns_to_players_and_back(self):
+        self.assertIn('<nav class="turn next"><a href="players.html">', render_page(self.players))
+        self.assertIn('<nav class="turn prev"><a href="index.html">', self.html)
+
+    def test_every_player_a_to_z_with_a_link(self):
+        board = section(self.html, "Players")
+        self.assertEqual([r[0] for r in rows(board)], ["CraftyOtter", "NewbieNova", "PixelMoth"])
+        self.assertIn('<a href="players/3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html">CraftyOtter</a>', board)
+
+    def test_server_totals(self):
+        totals = dict(rows(section(self.html, "Server totals")))
+        self.assertEqual(totals["Players"], "3")
+        self.assertEqual(totals["Deaths"], "9")
+        self.assertEqual(totals["Mob kills"], "105")
+        self.assertEqual(totals["Distance (blocks)"], "49,293")
+
+    def test_page_flip_only_between_the_two_spreads(self):
+        self.assertIn("@view-transition", self.html)
+        self.assertIn("@view-transition", render_page(self.players))
+        self.assertNotIn("@view-transition", render_player_page(self.players[0], self.players))
+
+    def test_no_players_yet(self):
+        self.assertIn("Nobody has played yet.", render_players_page([]))
 
 
 class WritePageTests(unittest.TestCase):

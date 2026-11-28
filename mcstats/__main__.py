@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from mcstats.live import fetch_live
-from mcstats.page import player_path, render_page, render_player_page, render_stats_json, write_page
+from mcstats.page import player_path, render_page, render_player_page, render_players_page, render_stats_json, write_page
 from mcstats.stats import load_players
 
 
@@ -28,7 +28,7 @@ def serve(out, port):
 def main():
     parser = argparse.ArgumentParser(prog="mcstats")
     sub = parser.add_subparsers(dest="command", required=True)
-    build = sub.add_parser("build", help="write <out>/index.html, players/<uuid>.html + stats.json from the server in MC_SERVER_DIR "
+    build = sub.add_parser("build", help="write <out>/index.html, players.html, players/<uuid>.html + stats.json from the server in MC_SERVER_DIR "
                                           "(+ live.json from the Discord bot at LIVE_URL, if set)")
     build.add_argument("--out", required=True, help="folder to write index.html into")
     dev = sub.add_parser("serve", help="dev preview on localhost, rebuilt on every page load")
@@ -42,6 +42,7 @@ def main():
     except (RuntimeError, FileNotFoundError) as e:
         sys.exit("error: {}".format(e))
     write_page(args.out, render_page(players))
+    write_page(args.out, render_players_page(players), name="players.html")
     for p in players:
         write_page(args.out, render_player_page(p, players), name=player_path(p))
     write_page(args.out, render_stats_json(players), name="stats.json")

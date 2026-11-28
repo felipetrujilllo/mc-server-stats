@@ -84,7 +84,36 @@ box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 /* player pages: names link to them; back link at the top of the left page */
 td a{color:inherit;text-decoration:none}td a:hover,td a:focus-visible{text-decoration:underline}
 .back{display:inline-block;margin-top:.8rem;color:#6b4232;font-weight:900}.back:hover{color:#3e2418}
-.empty{margin:.3rem .5rem;color:#8a7a5c}"""
+.empty{margin:.3rem .5rem;color:#8a7a5c}
+/* page-turn buttons: sit at the bottom corner of a book page, same pixel look as the headings */
+.page{display:flex;flex-direction:column}
+.turn{margin:auto 0 0;padding-top:1.2rem;align-self:flex-end}.turn.prev{align-self:flex-start}
+.turn a{display:inline-block;padding:.35rem .9rem;font:900 .95rem Monocraft,monospace;color:#f3e9dc;text-decoration:none;text-shadow:2px 2px #3e2418;
+background:#8a5a44;box-shadow:inset 0 -4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}
+.turn a:hover,.turn a:focus-visible{background:#9c6a52;outline:none}.turn a:active{box-shadow:inset 0 4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}"""
+
+# Page flip between the leaderboard and players spreads (browsers with cross-page view transitions; others just change page).
+# The styles come from the page being opened: players.html turns forward, index.html turns back. Player pages don't opt in.
+FLIP = """@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.page:first-child{view-transition-name:left}.page:last-child{view-transition-name:right}
+/* pages snap to their new size (the snapshots keep their shape), the cover resizes smoothly, the title swaps without overlapping */
+main{view-transition-name:book}h1{view-transition-name:title}
+::view-transition-group(left),::view-transition-group(right){animation:none}::view-transition-group(book){animation-duration:.6s}
+::view-transition-old(title){animation:.15s ease-in both vt-out}::view-transition-new(title){animation:.15s .15s ease-out both vt-in}
+@keyframes vt-out{to{opacity:0}}@keyframes vt-in{from{opacity:0}}
+::view-transition-old(left),::view-transition-new(left),::view-transition-old(right),::view-transition-new(right){animation:none;mix-blend-mode:normal;backface-visibility:hidden}
+@keyframes fold-left{to{transform:perspective(1600px) rotateY(-90deg)}}@keyframes unfold-left{from{transform:perspective(1600px) rotateY(90deg)}}
+@keyframes fold-right{to{transform:perspective(1600px) rotateY(90deg)}}@keyframes unfold-right{from{transform:perspective(1600px) rotateY(-90deg)}}"""
+# forward: the right page lifts off the spine and lands as the new left page
+FLIP_FORWARD = FLIP + """
+::view-transition-old(right){z-index:1;transform-origin:left center;animation:fold-left .3s ease-in forwards}
+::view-transition-new(left){transform-origin:right center;animation:unfold-left .3s .3s ease-out both}
+::view-transition-old(left){animation:vt-out .3s .3s ease-out both}"""
+# back: the left page lifts off the spine and lands as the new right page
+FLIP_BACK = FLIP + """
+::view-transition-old(left){z-index:1;transform-origin:right center;animation:fold-right .3s ease-in forwards}
+::view-transition-new(right){transform-origin:left center;animation:unfold-right .3s .3s ease-out both}
+::view-transition-old(right){animation:vt-out .3s .3s ease-out both}"""
 
 
 # Turns the UTC build time into "5 min ago" in the reader's browser; without JS the UTC time stays.
@@ -175,7 +204,7 @@ def player_path(player):
     return "players/{}.html".format(player["uuid"])
 
 
-def shell(title, heading, body, now, script, base="", toast="Leaderboard updated!", extra=""):
+def shell(title, heading, body, now, script, base="", toast="Leaderboard updated!", extra="", css=""):
     """The page around the boards: sky, title, the two-page book, and the "updated" toast."""
     return """<!DOCTYPE html>
 <html lang="en">
@@ -196,11 +225,23 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 {extra}<script>{script}</script>
 </body>
 </html>
-""".format(icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS, body=body, toast=toast, extra=extra, script=script,
+""".format(icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
            iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
 
 
-def book(sections):
+def turn(href, label, side):
+    """A page-turn button for the bottom of a book page; side is "prev" (left page) or "next" (right page)."""
+    arrow = ("&#9664; {}", "{} &#9654;")[side == "next"].format(escape(label))
+    return '<nav class="turn {}"><a href="{}">{}</a></nav>'.format(side, href, arrow)
+
+
+def spread(left, right, left_end="", right_end=""):
+    """Two book pages from lists of section HTML, with an optional page-turn button at the bottom of each."""
+    return '<div class="page">\n{}\n</div>\n<div class="page">\n{}\n</div>'.format(
+        "\n".join(left + [left_end]).strip(), "\n".join(right + [right_end]).strip())
+
+
+def book(sections, left_end="", right_end=""):
     """Two book pages from (title, html) sections: fill the left page with about half the rows, the rest go right."""
     sizes = [max(1, html.count("<tr>")) + 2 for _, html in sections]  # +2 for the heading
     left, total, half = 0, 0, sum(sizes) / 2
@@ -209,7 +250,7 @@ def book(sections):
         left += 1
     left = max(left, 1)
     html = ['<section><h2>{}</h2>\n{}</section>'.format(escape(title), t) for title, t in sections]
-    return '<div class="page">\n{}\n</div>\n<div class="page">\n{}\n</div>'.format("\n".join(html[:left]), "\n".join(html[left:]))
+    return spread(html[:left], html[left:], left_end, right_end)
 
 
 def render_page(players, now=None):
@@ -218,10 +259,33 @@ def render_page(players, now=None):
     links = {p["name"]: player_path(p) for p in players}
     sections = [(title, table(headers, rows, crown=crown, links=links)) for title, headers, rows, crown in boards(players)]
     boards_html = ['<section><h2>{}</h2>\n{}</section>'.format(title, t) for title, t in sections]
-    # Two book pages: first three boards on the left, the rest on the right.
-    body = '<div class="page">\n{}\n</div>\n<div class="page">\n{}\n</div>'.format("\n".join(boards_html[:3]), "\n".join(boards_html[3:]))
+    # Two book pages: first three boards on the left, the rest on the right; turn the page for the player list.
+    body = spread(boards_html[:3], boards_html[3:], right_end=turn("players.html", "Players", "next"))
     return shell("Server leaderboard", "Server leaderboard", body, now, AGO_JS + "\n" + LIVE_JS,
-                 extra='<aside class="live" id="live" hidden></aside>\n')
+                 extra='<aside class="live" id="live" hidden></aside>\n', css=FLIP_BACK)
+
+
+def render_players_page(players, now=None):
+    """The next spread of the book: every player (A to Z, linking to their page) and server-wide totals."""
+    now = now or datetime.now(timezone.utc)
+    links = {p["name"]: player_path(p) for p in players}
+    roster = sorted(players, key=lambda p: p["name"].lower())
+    total = lambda key: sum(p[key] for p in players)
+    totals = [
+        ("Players", "{:,}".format(len(players))),
+        ("Play time", duration(total("hours") * 72000)),
+        ("Deaths", "{:,}".format(total("deaths"))),
+        ("Mob kills", "{:,}".format(total("mob_kills"))),
+        ("Advancements", "{:,}".format(total("advancements"))),
+        ("Distance (blocks)", "{:,}".format(total("distance_blocks"))),
+    ]
+    sections = [
+        ("Players", table(["Player", "Hours"], [(p["name"], round(p["hours"], 1)) for p in roster], links=links)
+         if players else '<p class="empty">Nobody has played yet.</p>'),
+        ("Server totals", kv_table(["Stat", "Total"], totals)),
+    ]
+    body = book(sections, left_end=turn("index.html", "Leaderboard", "prev"))
+    return shell("Players - Server stats", "Players", body, now, AGO_JS, toast="Stats updated!", css=FLIP_FORWARD)
 
 
 # Player page: the stats file's categories, in this order, with their headings and first column.
