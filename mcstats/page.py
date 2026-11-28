@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
+from mcstats.stats import ADVANCEMENTS_TOTAL
+
 # Our own 16x16 dirt-style pixel tile (not Mojang's texture file), inlined so the page stays one file.
 DIRT = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'>"
         "<rect width='16' height='16' fill='%23866043'/>"
@@ -85,6 +87,13 @@ box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 td a{color:inherit;text-decoration:none}td a:hover,td a:focus-visible{text-decoration:underline}
 .back{display:inline-block;margin-top:.8rem;color:#6b4232;font-weight:900}.back:hover{color:#3e2418}
 .empty{margin:.3rem .5rem;color:#8a7a5c}
+/* XP bar (player page): advancements done out of all of them, drawn like the game's experience bar */
+.xp{margin:.6rem 0 0;text-align:center}
+.xp b{display:block;font:900 1.6rem/1 Monocraft,monospace;color:#80ff20;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000,-2px -2px #000,2px -2px #000,-2px 2px #000;margin-bottom:.35rem}
+.xp-bar{position:relative;height:14px;margin:0 3px;background:#1e1e1e;box-shadow:0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
+.xp-bar i{display:block;height:100%;background:linear-gradient(#c8ff7a 0 3px,#80ff20 3px 10px,#4c9a12 10px)}
+.xp-bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/18 - 2px),#000 calc(100%/18 - 2px) calc(100%/18))}
+.xp p{margin:.45rem 0 0;font-size:.85rem;color:#6b4232}
 /* page-turn buttons: sit at the bottom corner of a book page, same pixel look as the headings */
 .page{display:flex;flex-direction:column}
 .turn{margin:auto 0 0;padding-top:1.2rem;align-self:flex-end}.turn.prev{align-self:flex-start}
@@ -336,6 +345,16 @@ def rank(players, player, key):
     return 1 + sum(1 for p in players if p[key] > player[key])
 
 
+def xp_bar(done, total=ADVANCEMENTS_TOTAL):
+    """The game's XP bar: the level number is advancements done, the bar fills toward all of them."""
+    share = min(done / total, 1) if total else 0  # datapack advancements could push past the vanilla total
+    return ('<div class="xp" role="progressbar" aria-label="Advancements completed" aria-valuemin="0" '
+            'aria-valuemax="{total}" aria-valuenow="{done}"><b>{done}</b>'
+            '<div class="xp-bar"><i style="width:{pct:.1f}%"></i></div>'
+            '<p>{done} of {total} advancements ({whole}%)</p></div>').format(
+        done=done, total=total, pct=share * 100, whole=int(share * 100))
+
+
 def render_player_page(player, players, now=None):
     """One player's own page: where they rank on each board, then every stat in their stats file."""
     now = now or datetime.now(timezone.utc)
@@ -358,7 +377,7 @@ def render_player_page(player, players, now=None):
         if counts:
             rows = [(pretty(k), "{:,}".format(v)) for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
             sections.append((title, kv_table([first, "Count"], rows)))
-    body = book(sections).replace('<div class="page">\n', '<div class="page">\n<a class="back" href="index.html">&laquo; Leaderboard</a>\n', 1)
+    body = book(sections).replace('<div class="page">\n', '<div class="page">\n<a class="back" href="index.html">&laquo; Leaderboard</a>\n' + xp_bar(player["advancements"]) + "\n", 1)
     # <base> makes the textures, fonts and links resolve from the site root, since this page sits in players/.
     return shell(player["name"] + " - Server stats", player["name"], body, now, AGO_JS,
                  base='<base href="../">\n', toast="Stats updated!")

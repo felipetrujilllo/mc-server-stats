@@ -6,6 +6,9 @@ from pathlib import Path
 
 TICKS_PER_HOUR = 72000  # 20 ticks/second * 3600 seconds
 CM_PER_BLOCK = 100  # one block is one metre
+# Real advancements in the game (Java 1.21.x: Story 16, Nether 23, End 9, Adventure 47, Husbandry 31).
+# New Minecraft versions add some: set MC_ADVANCEMENTS_TOTAL to override without a code change.
+ADVANCEMENTS_TOTAL = int(os.environ.get("MC_ADVANCEMENTS_TOTAL", "126"))
 
 
 def distance_blocks(custom):

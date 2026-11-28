@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mcstats.page import render_page, render_player_page, render_players_page, write_page
+from mcstats.page import render_page, render_player_page, render_players_page, write_page, xp_bar
 from mcstats.stats import load_players
 
 FIXTURES = (Path(__file__).parent / "fixtures").resolve()
@@ -224,6 +224,15 @@ class PlayerPageTests(unittest.TestCase):
         self.assertEqual(rows(section(self.html, "Blocks mined"))[0], ["stone", "5,230"])
         self.assertEqual(rows(section(self.html, "Killed by"))[-1], ["player", "1"])
         self.assertNotIn("Items crafted", self.html)
+
+    def test_xp_bar_shows_advancements_out_of_all(self):
+        self.assertIn('aria-valuenow="5"', self.html)
+        self.assertIn("5 of 126 advancements (3%)", self.html)
+        self.assertIn('style="width:4.0%"', self.html)
+
+    def test_xp_bar_never_overflows(self):
+        self.assertIn('style="width:100.0%"', xp_bar(130, 126))  # datapack advancements on top of vanilla
+        self.assertIn('style="width:0.0%"', xp_bar(0, 126))
 
     def test_player_with_no_stats_still_renders(self):
         nova = {"name": "<Nova>", "uuid": "u1", "hours": 0, "deaths": 0, "mob_kills": 0, "advancements": 0,
