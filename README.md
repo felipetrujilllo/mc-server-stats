@@ -5,13 +5,17 @@ running on my home Proxmox server.
 
 ## What works today (Phase 1)
 
-A leaderboard page with five boards, rebuilt every minute from the server's own stats files:
+A leaderboard page with six boards, rebuilt every minute from the server's own stats files:
 
 - **Most play time**
 - **Most deaths**
 - **Most mob kills**
 - **Most advancements** (real ones only; recipe unlocks are skipped)
+- **Most distance traveled** (in blocks, falls not counted)
 - **Top killer per mob** (who has killed the most of each mob type)
+
+Click a player's name to open their own page: where they rank on each board, then every stat
+in their stats file (general stats, mobs killed, killed by, blocks mined, items crafted and so on).
 
 First place on each board gets a crown. The page has a Minecraft-style look: sky, grass and dirt
 background and a blocky font.
