@@ -23,6 +23,7 @@ class PigTests(unittest.TestCase):
         self.assertIn("top:64px", PIG_CSS)       # 64px tall, feet on the grass at 128px
         self.assertIn('aria-hidden="true"', pig_html())
         self.assertIn("pointer-events:none", PIG_CSS)
+        self.assertIn("drop-shadow(8px 8px 0 rgba(0,0,0,.32))", PIG_CSS)
 
     def test_legs_only_move_while_walking(self):
         frames = re.search(r"@keyframes pig-legs-a\{(.*?)\}\n", PIG_CSS + "\n", re.S).group(1)

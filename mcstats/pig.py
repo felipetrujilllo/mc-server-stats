@@ -62,11 +62,12 @@ PIG_CSS = (
     "\n.pig-spot{position:absolute;left:40px;top:" + str(128 - 16 * PX) + "px;width:" + str(24 * PX) + "px;height:" + str(16 * PX) + "px;"
     "--walk:max(0px,min(260px,calc(50vw - 470px)));pointer-events:none}"
     "\n.pig,.pig-turn{position:absolute;inset:0}"
+    # blocky pixel drop shadow matching the page's hard unblurred shadow style, snapped to 8px (2-texel) blocks
+    "\n.pig{animation:pig-walk " + str(WALK_SECONDS) + "s linear infinite;filter:drop-shadow(" + str(2 * PX) + "px " + str(2 * PX) + "px 0 rgba(0,0,0,.32))}"
     "\n.pig i{position:absolute;background-image:url(pig.png);background-size:" + str(64 * PX) + "px " + str(64 * PX) + "px;"
     "background-repeat:no-repeat;image-rendering:pixelated}"
     "\n.pig-far{filter:brightness(.7)}"
     "\n.pig-leg{transform-origin:50% 0}"
-    "\n.pig{animation:pig-walk " + str(WALK_SECONDS) + "s linear infinite}"
     "\n.pig-turn{animation:pig-turn " + str(WALK_SECONDS) + "s step-end infinite}"
     "\n.pig-head,.pig-snout{animation:pig-head-side " + str(WALK_SECONDS) + "s step-end infinite}"
     "\n.pig-fhead,.pig-fsnout{opacity:0;animation:pig-head-front " + str(WALK_SECONDS) + "s step-end infinite}"
