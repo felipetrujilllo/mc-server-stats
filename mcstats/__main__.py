@@ -16,7 +16,7 @@ def serve(out, port):
     """Dev preview: rebuild on every page load, so edits to the code show up on refresh."""
     class Handler(http.server.SimpleHTTPRequestHandler):
         def do_GET(self):
-            if self.path in ("/", "/index.html") or self.path.startswith("/players/"):
+            if self.path.split("?")[0] in ("/", "/index.html", "/players.html") or self.path.startswith("/players/"):
                 # A fresh process re-imports the code, so edits to page.py take effect.
                 subprocess.run([sys.executable, "-m", "mcstats", "build", "--out", out])
             super().do_GET()
