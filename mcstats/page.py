@@ -84,7 +84,8 @@ box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 .live strong{font-weight:400;color:#5f5}.live.off strong{color:#f55}.live p{margin:0}.live ul{margin:.3rem 0 0;padding:0;list-style:none;color:#aaa}
 @media(max-width:700px){aside.live{position:static;width:fit-content;margin:24px auto 0 16px}}
 /* player pages: names link to them; back link at the top of the left page */
-td a{color:inherit;text-decoration:none}td a:hover,td a:focus-visible{text-decoration:underline}
+td a{color:inherit;text-decoration:none}
+td a.on::after{content:"";display:inline-block;width:8px;height:8px;margin-left:.45rem;vertical-align:1px;background:#5f5;box-shadow:0 0 0 2px #1e6b1e}td a:hover,td a:focus-visible{text-decoration:underline}
 .back{display:inline-block;margin-top:.8rem;color:#6b4232;font-weight:900}.back:hover{color:#3e2418}
 .empty{margin:.3rem .5rem;color:#8a7a5c}
 /* XP bar (player page): advancements done out of all of them, drawn like the game's experience bar */
@@ -131,14 +132,24 @@ t.textContent=m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":
 
 # Fills the live box from live.json (copied from the Discord bot by each build). Hidden when the file is
 # missing or older than 3 minutes, so a stopped bot never shows a stale "online". textContent only: no HTML injection.
-LIVE_JS = """const L=document.getElementById("live"),el=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e},
+# Green dot after the name of everyone online (from live.json); none when the file is missing or stale.
+DOTS_JS = """const dots=d=>{const on=new Set(d&&d.online?d.players:[]);document.querySelectorAll("a[data-player]").forEach(a=>{
+const o=on.has(a.dataset.player);a.classList.toggle("on",o);if(o)a.title="Online now";else a.removeAttribute("title")})};"""
+
+# Pages without the live box just fetch live.json for the dots.
+ONLINE_JS = DOTS_JS + """
+async function online(){try{const r=await fetch("live.json",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
+if(Date.now()-new Date(d.updated)>18e4)throw 0;dots(d)}catch(e){dots(null)}}online();setInterval(online,3e4);"""
+
+LIVE_JS = DOTS_JS + """
+const L=document.getElementById("live"),el=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e},
 dur=s=>{const m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h "+m%60+"m":m+"m"};
 async function live(){try{const r=await fetch("live.json",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json();
 if(Date.now()-new Date(d.updated)>18e4)throw 0;L.replaceChildren();L.classList.toggle("off",!d.online);
 L.append(el("strong",d.online?"Server online":"Server offline"));
 if(d.online)L.append(el("p",d.count?d.count+" online: "+d.players.join(", "):"Nobody playing right now"));
 const t=Object.entries(d.today.players||{});if(t.length){L.append(el("p","Today:"));const u=document.createElement("ul");
-t.slice(0,5).forEach(([n,s])=>u.append(el("li",n+" \u00b7 "+dur(s))));L.append(u)}L.hidden=false}catch(e){L.hidden=true}}
+t.slice(0,5).forEach(([n,s])=>u.append(el("li",n+" \u00b7 "+dur(s))));L.append(u)}L.hidden=false;dots(d)}catch(e){L.hidden=true;dots(null)}}
 live();setInterval(live,3e4);"""
 
 
@@ -171,7 +182,7 @@ def table(headers, rows, crown=None, links=None):
         top = rows[-1][-1]
     def text(i, c):
         if headers[i] == "Player" and c in links:
-            return '<a href="{}">{}</a>'.format(escape(links[c]), escape(c))
+            return '<a href="{}" data-player="{}">{}</a>'.format(escape(links[c]), escape(c), escape(c))
         return escape(c)
 
     body = "".join(
@@ -295,7 +306,7 @@ def render_players_page(players, now=None):
         ("Server totals", kv_table(["Stat", "Total"], totals)),
     ]
     body = book(sections, left_end=turn("index.html", "Leaderboard", "prev"))
-    return shell("Players - Server stats", "Players", body, now, AGO_JS, toast="Stats updated!", css=FLIP_FORWARD)
+    return shell("Players - Server stats", "Players", body, now, AGO_JS + "\n" + ONLINE_JS, toast="Stats updated!", css=FLIP_FORWARD)
 
 
 # Player page: the stats file's categories, in this order, with their headings and first column.

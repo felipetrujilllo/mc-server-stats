@@ -145,6 +145,10 @@ class RenderPageTests(unittest.TestCase):
         board = section(self.html, "Longest alive right now")
         self.assertEqual([r[1] for r in rows(board)], ["0.5", "0.1", "0.0"])  # 36000, 8000, 2400 ticks
 
+    def test_names_carry_data_player_for_online_dots(self):
+        self.assertIn('data-player="PixelMoth"', section(self.html, "Most play time"))
+        self.assertIn("dots(d)", self.html)
+
     def test_players_with_zero_still_listed(self):
         self.assertIn("NewbieNova", section(self.html, "Most deaths"))
 
@@ -186,7 +190,7 @@ class RenderPageTests(unittest.TestCase):
         players = [{"name": "<b>", "uuid": "u-b", "hours": 1.0, "deaths": 1, "mob_kills": 1, "advancements": 1, "distance_blocks": 0, "alive_hours": 0,
                     "kills": {"minecraft:<i>": 2}}]
         html = render_page(players)
-        self.assertIn('<a href="players/u-b.html">&lt;b&gt;</a>', html)
+        self.assertIn('<a href="players/u-b.html" data-player="&lt;b&gt;">&lt;b&gt;</a>', html)
         self.assertNotIn("<b>", html)
         self.assertNotIn("<i>", html)
         self.assertIn("&lt;i&gt;", html)
@@ -200,7 +204,7 @@ class PlayerPageTests(unittest.TestCase):
 
     def test_leaderboard_names_link_to_player_pages(self):
         html = render_page(self.players)
-        self.assertIn('<a href="players/3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html">CraftyOtter</a>', html)
+        self.assertIn('<a href="players/3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html" data-player="CraftyOtter">CraftyOtter</a>', html)
         self.assertNotIn('<a href="players/', section(html, "Top killer per mob").split("</tr>")[0])  # headers stay plain
 
     def test_assets_and_back_link_resolve_from_site_root(self):
@@ -259,7 +263,7 @@ class PlayersPageTests(unittest.TestCase):
     def test_every_player_a_to_z_with_a_link(self):
         board = section(self.html, "Players")
         self.assertEqual([r[0] for r in rows(board)], ["CraftyOtter", "NewbieNova", "PixelMoth"])
-        self.assertIn('<a href="players/3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html">CraftyOtter</a>', board)
+        self.assertIn('<a href="players/3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html" data-player="CraftyOtter">CraftyOtter</a>', board)
 
     def test_server_totals(self):
         totals = dict(rows(section(self.html, "Server totals")))
