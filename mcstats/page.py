@@ -328,8 +328,8 @@ def pretty(key):
 
 
 def duration(ticks):
-    minutes = int(ticks // 1200)  # 20 ticks/second
-    return "{}h {}m".format(minutes // 60, minutes % 60) if minutes >= 60 else "{}m".format(minutes)
+    """Hours with one decimal, like the leaderboard: 18.0 hrs."""
+    return "{:,.1f} hrs".format(ticks / 72000)  # 20 ticks/second * 3600
 
 
 def general_row(key, value):

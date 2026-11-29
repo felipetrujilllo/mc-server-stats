@@ -213,7 +213,7 @@ class PlayerPageTests(unittest.TestCase):
 
     def test_overview_shows_value_and_rank(self):
         self.assertEqual(rows(section(self.html, "Overview")), [
-            ["Play time", "18h 0m", "#1 of 3"],
+            ["Play time", "18.0 hrs", "#1 of 3"],
             ["Deaths", "7", "#1 of 3"],
             ["Mob kills", "55", "#1 of 3"],
             ["Advancements", "5", "#1 of 3"],
@@ -224,7 +224,7 @@ class PlayerPageTests(unittest.TestCase):
         general = dict(rows(section(self.html, "General")))
         self.assertEqual(len(general), 15)
         self.assertEqual(general["Walk distance"], "25,438 blocks")
-        self.assertEqual(general["Sneak time"], "3m")
+        self.assertEqual(general["Sneak time"], "0.1 hrs")
         self.assertEqual(general["Damage dealt"], "922.5 hearts")
         self.assertEqual(general["Jump"], "4,821")
 
