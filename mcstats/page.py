@@ -89,6 +89,7 @@ box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 td a{color:inherit;text-decoration:none}
 td a.on::after{content:"";display:inline-block;width:8px;height:8px;margin-left:.45rem;vertical-align:1px;background:#5f5;box-shadow:0 0 0 2px #1e6b1e}td a:hover,td a:focus-visible{text-decoration:underline}
 .empty{margin:.3rem .5rem;color:#8a7a5c}
+.more{margin:.4rem .5rem 0;text-align:right;font-size:.85rem}.more a{color:#6b4232}
 /* XP bar (player page): advancements done out of all of them, drawn like the game's experience bar */
 .xp{margin:.6rem 0 0;text-align:center}
 .xp b{display:block;font:900 1.6rem/1 Monocraft,monospace;color:#80ff20;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000,-2px -2px #000,2px -2px #000,-2px 2px #000;margin-bottom:.35rem}
@@ -277,11 +278,20 @@ def book(sections, left_end="", right_end="", left_extra=0):
     return spread(html[:left], html[left:], left_end, right_end)
 
 
+MOBS_SHOWN = 10  # the per-mob board grows with every new mob; past this the full list is on the Players spread
+
+
 def render_page(players, now=None):
     """Return the full HTML page. Every player and mob name is HTML-escaped."""
     now = now or datetime.now(timezone.utc)
     links = {p["name"]: player_path(p) for p in players}
-    sections = [(title, table(headers, rows, crown=crown, links=links)) for title, headers, rows, crown in boards(players)]
+    sections = []
+    for title, headers, rows, crown in boards(players):
+        more = ""
+        if title == "Top killer per mob" and len(rows) > MOBS_SHOWN:
+            more = '\n<p class="more"><a href="players.html#mobs">+{} more mobs</a></p>'.format(len(rows) - MOBS_SHOWN)
+            rows = rows[:MOBS_SHOWN]
+        sections.append((title, table(headers, rows, crown=crown, links=links) + more))
     boards_html = ['<section><h2>{}</h2>\n{}</section>'.format(title, t) for title, t in sections]
     # Two book pages: first four boards on the left, the rest on the right; turn the page for the player list.
     body = spread(boards_html[:4], boards_html[4:], right_end=turn("players.html", "Players", "next"))
@@ -308,6 +318,9 @@ def render_players_page(players, now=None):
          if players else '<p class="empty">Nobody has played yet.</p>'),
         ("Server totals", kv_table(["Stat", "Total"], totals)),
     ]
+    mobs = top_killers(players)
+    if len(mobs) > MOBS_SHOWN:  # the leaderboard shows the top few and links here for the rest
+        sections.append(("Top killer per mob", '<div id="mobs"></div>' + table(["Mob", "Player", "Kills"], mobs, links=links)))
     body = book(sections, left_end=turn("index.html", "Leaderboard", "prev"))
     return shell("Players - Server stats", "Players", body, now, AGO_JS + "\n" + ONLINE_JS, toast="Stats updated!", css=FLIP_FORWARD)
 

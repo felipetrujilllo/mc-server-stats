@@ -288,6 +288,15 @@ class PlayersPageTests(unittest.TestCase):
         self.assertIn("@view-transition", render_page(self.players))
         self.assertNotIn("@view-transition", render_player_page(self.players[0], self.players))
 
+    def test_long_mob_list_capped_on_leaderboard_and_full_on_players(self):
+        players = [{"name": "Amy", "uuid": "u-Amy", "hours": 1.0, "deaths": 0, "mob_kills": 0, "advancements": 0,
+                    "distance_blocks": 0, "alive_hours": 0, "kills": {"minecraft:mob_%02d" % i: 20 - i for i in range(14)}}]
+        board = section(render_page(players), "Top killer per mob")
+        self.assertEqual(len(rows(board)), 10)
+        self.assertIn('<a href="players.html#mobs">+4 more mobs</a>', board)
+        self.assertEqual(len(rows(section(render_players_page(players), "Top killer per mob"))), 14)
+        self.assertNotIn("Top killer per mob", self.html)  # 4 mobs in the fixtures: the leaderboard has them all
+
     def test_status_row_sits_above_the_book_with_a_favicon(self):
         html = render_page(self.players)
         self.assertLess(html.index('<div class="status">'), html.index("<main>"))
