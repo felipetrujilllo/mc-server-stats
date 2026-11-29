@@ -174,8 +174,7 @@ class RenderPageTests(unittest.TestCase):
 
     def test_crown_on_first_place_ties_share_it_and_zero_gets_none(self):
         self.assertEqual(crowned(section(self.html, "Most play time")), ["CraftyOtter"])
-        # deaths: the crown goes to whoever died least (NewbieNova, 0 deaths)
-        self.assertEqual(crowned(section(self.html, "Most deaths")), ["NewbieNova"])
+        self.assertEqual(crowned(section(self.html, "Most deaths")), ["CraftyOtter"])  # 7 deaths
         self.assertNotIn('class="top"', section(self.html, "Top killer per mob"))
         players = [
             {"name": "Amy", "uuid": "u-Amy", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "alive_hours": 0, "kills": {}},
@@ -184,7 +183,7 @@ class RenderPageTests(unittest.TestCase):
         html = render_page(players)
         self.assertEqual(crowned(section(html, "Most play time")), ["Amy", "Zed_"])
         self.assertNotIn('class="top"', section(html, "Most mob kills"))
-        self.assertEqual(crowned(section(html, "Most deaths")), ["Amy", "Zed_"])
+        self.assertNotIn('class="top"', section(html, "Most deaths"))  # nobody has died yet
 
     def test_names_are_html_escaped(self):
         players = [{"name": "<b>", "uuid": "u-b", "hours": 1.0, "deaths": 1, "mob_kills": 1, "advancements": 1, "distance_blocks": 0, "alive_hours": 0,

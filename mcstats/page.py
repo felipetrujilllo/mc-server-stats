@@ -172,16 +172,13 @@ def top_killers(players):
 
 
 def table(headers, rows, crown=None, links=None):
-    """rows sorted highest first. crown="most": rows tied for the highest value (if above 0) get a crown;
-    crown="fewest": rows tied for the lowest value get one (0 counts, e.g. never died).
+    """rows sorted highest first. crown="most": rows tied for the highest value (if above 0) get a crown.
     links: player name -> page address; cells under a "Player" header become links."""
     links = links or {}
     head = "".join("<th>{}</th>".format(h) for h in headers)
     top = None
     if crown == "most" and rows and rows[0][-1] > 0:
         top = rows[0][-1]
-    elif crown == "fewest" and rows:
-        top = rows[-1][-1]
     def text(i, c):
         if headers[i] == "Player" and c in links:
             return '<a href="{}" data-player="{}">{}</a>'.format(escape(links[c]), escape(c), escape(c))
@@ -201,7 +198,7 @@ def boards(players):
     """(title, column headers, rows, crown) for every board. Shared by the page and stats.json."""
     return [
         ("Most play time", ["Player", "Hours"], [(p["name"], round(p["hours"], 1)) for p in ranked(players, "hours")], "most"),
-        ("Most deaths", ["Player", "Deaths"], [(p["name"], p["deaths"]) for p in ranked(players, "deaths")], "fewest"),
+        ("Most deaths", ["Player", "Deaths"], [(p["name"], p["deaths"]) for p in ranked(players, "deaths")], "most"),
         ("Longest alive right now", ["Player", "Hours"], [(p["name"], round(p["alive_hours"], 1)) for p in ranked(players, "alive_hours")], "most"),
         ("Most mob kills", ["Player", "Mob kills"], [(p["name"], p["mob_kills"]) for p in ranked(players, "mob_kills")], "most"),
         ("Most advancements", ["Player", "Advancements"], [(p["name"], p["advancements"]) for p in ranked(players, "advancements")], "most"),
