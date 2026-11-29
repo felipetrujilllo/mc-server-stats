@@ -57,7 +57,7 @@ CSS = """html{background:url(sun.png) right 64px top 0/128px no-repeat,linear-gr
 url(dirt.png) 0 0/64px,url("%s") 0 0/64px;image-rendering:pixelated;
 background-blend-mode:screen,normal,normal,normal,normal}
 body{font-family:Monocraft,monospace;margin:0 0 2rem}
-main{box-sizing:border-box;max-width:64rem;margin:24px auto 0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;
+main{box-sizing:border-box;max-width:64rem;margin:96px auto 0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;
 /* pixel corners: outline drawn by 4 one-axis shadows, so each corner pixel stays empty (stepped look) */
 background:#7a3b22;box-shadow:inset 0 0 0 4px #a0522d,0 -6px #3b1a0e,0 6px #3b1a0e,-6px 0 #3b1a0e,6px 0 #3b1a0e}""" % DIRT + """
 /* book look: leather cover (main), two cream pages, red stitching down the spine */
@@ -73,9 +73,11 @@ color:transparent;background:linear-gradient(#fff7,#fff7),url(stone.png) 0 0/32p
 filter:drop-shadow(0 2px 0 #3c3c3c) drop-shadow(0 2px 0 #333) drop-shadow(0 2px 0 #2a2a2a) drop-shadow(0 2px 0 #222) drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000)}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #dccfae}
 .n,th:last-child{text-align:right}td.n{white-space:nowrap}
-/* status row between the sky and the book: who's online (left) and when the stats were built (right), never over the book */
-.status{box-sizing:border-box;max-width:64rem;margin:40px auto 0;padding:0 6px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:stretch;gap:16px}
-.status>*{margin:0}.status .toast{margin-left:auto}
+/* status boxes, stacked bottom right: who's online on top, when the stats were built in the corner.
+   Below the book by default; pinned to the corner only when the space beside the book (1600px+) fits them, so they never cover it */
+.status{box-sizing:border-box;max-width:64rem;margin:24px auto 0;padding:0 16px;display:flex;flex-direction:column;align-items:flex-end;gap:16px}
+.status>*{margin:0;box-sizing:border-box;max-width:16rem}
+@media(min-width:1600px){.status{position:fixed;right:16px;bottom:16px;margin:0;padding:0;width:16rem}.status>*{width:100%}}
 /* advancement-style toast; icon = grass block, like the game's root advancement */
 .toast{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#212121;color:#fff;
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
@@ -88,7 +90,7 @@ background:url(\"""" + CLOUDS + """\") 0 0/512px 128px repeat-x;animation:drift 
 @keyframes drift{to{background-position-x:512px}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 /* live box (who's online now), same look as the toast; hidden until live.json loads and is fresh */
-.live{max-width:30rem;padding:10px 14px;background:#212121;color:#fff;font-size:.85rem;line-height:1.5;
+.live{padding:10px 14px;background:#212121;color:#fff;font-size:.85rem;line-height:1.5;
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 .live strong{font-weight:400;color:#5f5}.live.off strong{color:#f55}.live p{margin:0}.live p+p{color:#aaa}
 /* player pages: names link to them; back link at the top of the left page */
@@ -257,13 +259,13 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 </head>
 <body>
 <h1>{badge}{heading}</h1>
+<main>
+{body}
+</main>
 <div class="status">
 {extra}<aside class="toast"><span class="icon"></span><p><strong>{toast}</strong><br>
 <time datetime="{iso}">{updated}</time></p></aside>
 </div>
-<main>
-{body}
-</main>
 <script>{script}</script>
 </body>
 </html>

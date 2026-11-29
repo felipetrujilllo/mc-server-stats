@@ -296,9 +296,9 @@ class PlayersPageTests(unittest.TestCase):
         self.assertEqual(len(rows(section(render_players_page(players), "Top killer per mob"))), 14)
         self.assertNotIn("Top killer per mob", self.html)  # 4 mobs in the fixtures: the leaderboard has them all
 
-    def test_status_row_sits_above_the_book_with_a_favicon(self):
+    def test_status_boxes_come_after_the_book_with_a_favicon(self):
         html = render_page(self.players)
-        self.assertLess(html.index('<div class="status">'), html.index("<main>"))
+        self.assertGreater(html.index('<div class="status">'), html.index("</main>"))
         self.assertIn('<link rel="icon" href="data:image/svg+xml', html)
 
     def test_no_players_yet(self):
