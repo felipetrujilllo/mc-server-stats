@@ -57,6 +57,9 @@ The page looks for these next to `index.html` and falls back gracefully when the
 - `dirt.png`, `grass_block_side.png`, `sun.png`, `stone.png`: textures from the Minecraft game files.
   They're Mojang's, so they are **never committed**; copy them into `out/` by hand for local previews.
   Without them the page shows a hand-drawn dirt tile instead.
+- `coal_ore.png`, `iron_ore.png`, `gold_ore.png`, `diamond_ore.png`, `torch.png`: same source, for the
+  underground below the dirt (stone with ores, small torch-lit caves, diamonds at the bottom). Without them
+  the page draws its own ore specks and torch.
 - `Monocraft.otf`, `Monocraft-Black.otf`: the [Monocraft](https://github.com/IdreesInc/Monocraft) font (OFL licence).
   Without them the page uses the system's monospace font.
 

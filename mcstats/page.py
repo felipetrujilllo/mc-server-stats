@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
+from mcstats.terrain import caves_html, terrain_css
+
 from mcstats.stats import ADVANCEMENTS_TOTAL, FIRSTS
 
 # Our own 16x16 dirt-style pixel tile (not Mojang's texture file), inlined so the page stays one file.
@@ -53,13 +55,13 @@ CROWN = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 
          "<rect y='5' width='8' height='1' fill='%23c8901a'/><g fill='%23e0303a'><rect x='1' y='3' width='1' height='1'/>"
          "<rect x='6' y='3' width='1' height='1'/></g><rect x='3' y='3' width='2' height='1' fill='%2338c8e0'/></svg>")
 
-CSS = """html{background:url(sun.png) right 64px top 0/128px no-repeat,linear-gradient(#78a7ff,#78a7ff) 0 0/100%% 128px no-repeat,url(grass_block_side.png) 0 128px/64px repeat-x,
-url(dirt.png) 0 0/64px,url("%s") 0 0/64px;image-rendering:pixelated;
-background-blend-mode:screen,normal,normal,normal,normal}
-body{font-family:Monocraft,monospace;margin:0 0 2rem}
+CSS = terrain_css(DIRT) + """
+/* bottom padding: the three deepest rows of the world (where the diamonds are) show under the book */
+body{font-family:Monocraft,monospace;margin:0;padding-bottom:192px}
 main{box-sizing:border-box;max-width:64rem;margin:96px auto 0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;
-/* pixel corners: outline drawn by 4 one-axis shadows, so each corner pixel stays empty (stepped look) */
-background:#7a3b22;box-shadow:inset 0 0 0 4px #a0522d,0 -6px #3b1a0e,0 6px #3b1a0e,-6px 0 #3b1a0e,6px 0 #3b1a0e}""" % DIRT + """
+/* pixel corners: outline drawn by 4 one-axis shadows, so each corner pixel stays empty (stepped look).
+   Last: a hard drop shadow (no blur, like the game's text shadows) that lifts the book off the stone */
+background:#7a3b22;box-shadow:inset 0 0 0 4px #a0522d,0 -6px #3b1a0e,0 6px #3b1a0e,-6px 0 #3b1a0e,6px 0 #3b1a0e,14px 14px rgba(0,0,0,.35)}""" + """
 /* book look: leather cover (main), two cream pages, red stitching down the spine */
 .page{padding:.5rem 1.5rem 1rem;background:#f6efd9;box-shadow:inset 0 0 0 4px #dccfae}
 .page:first-child{border-right:4px dashed #b8262c}.page:last-child{border-left:4px dashed #b8262c}
@@ -69,8 +71,8 @@ background:#8a5a44;box-shadow:inset 0 -4px #6b4232,0 -3px #3e2418,0 3px #3e2418,
 @font-face{font-family:Monocraft;font-weight:400;src:url(Monocraft.otf)}@font-face{font-family:Monocraft;font-weight:900;src:url(Monocraft-Black.otf)}
 h1{position:relative;margin:0;text-align:center;text-transform:uppercase;font-size:min(3.5rem,5.5vw);white-space:nowrap;line-height:128px;font-family:Monocraft,monospace;font-weight:900;
 color:transparent;background:linear-gradient(#fff7,#fff7),url(stone.png) 0 0/32px,#a9a4a1;-webkit-background-clip:text;background-clip:text;
-/* logo look: 4 chained 2px drops = deep dark 3D side, then a black outline */
-filter:drop-shadow(0 2px 0 #3c3c3c) drop-shadow(0 2px 0 #333) drop-shadow(0 2px 0 #2a2a2a) drop-shadow(0 2px 0 #222) drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000)}
+/* logo look: 4 chained 2px drops = deep dark 3D side, then a black outline, then a hard shadow on the sky (no blur, like the book's) */
+filter:drop-shadow(0 2px 0 #3c3c3c) drop-shadow(0 2px 0 #333) drop-shadow(0 2px 0 #2a2a2a) drop-shadow(0 2px 0 #222) drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000) drop-shadow(6px 6px 0 rgba(0,0,0,.3))}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #dccfae}
 .n,th:last-child{text-align:right}td.n{white-space:nowrap}
 /* status boxes, stacked bottom right: who's online on top, when the stats were built in the corner.
@@ -272,7 +274,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <style>{css}</style>
 </head>
 <body>
-<h1>{badge}{heading}</h1>
+{world}<h1>{badge}{heading}</h1>
 <main>
 {body}
 </main>
@@ -283,7 +285,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <script>{script}</script>
 </body>
 </html>
-""".format(badge=badge, icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
+""".format(world=caves_html(), badge=badge, icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
            iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
 
 
