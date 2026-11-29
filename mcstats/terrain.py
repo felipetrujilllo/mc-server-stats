@@ -225,6 +225,7 @@ def caves_html():
         col0, row0, _, _ = _box(cave)
         tc, tr = cave["torch"]
         torch = ('<img class="torch" src="torch.png" alt="" style="left:{}px;top:{}px" '
-                 'onerror="this.onerror=null;this.src=\'{}\'">').format((tc - col0) * BLOCK - 6, (tr - row0) * BLOCK + 2, TORCH)
+                 'onerror="this.onerror=null;this.src=\'{}\'">').format(
+                     (tc - col0) * BLOCK - 6, (tr - row0) * BLOCK + 2, TORCH.replace("'", "%27"))
         out.append('<div class="cave cave-{}">{}{}</div>'.format(i, "".join(_block(cave, c) for c in cave["cells"]), torch))
     return '<div class="world" aria-hidden="true">' + "".join(out) + "</div>\n"

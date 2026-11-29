@@ -1,6 +1,8 @@
 """Tests for the background world (mcstats.terrain)."""
 import re
 import unittest
+import urllib.parse
+import xml.etree.ElementTree as ET
 
 from mcstats.page import CSS, DIRT
 from mcstats.terrain import CAVES, ORES_BOTTOM, ORES_TOP, STONE_TOP, cave_cells, caves_html, terrain_css
@@ -48,6 +50,12 @@ class TerrainTests(unittest.TestCase):
             self.assertNotIn((cave["torch"][0] - 1, cave["torch"][1]), cells)  # the torch hangs on a rock wall
         self.assertEqual(html.count("<b "), len(cave_cells()))
         self.assertEqual(html.count('src="torch.png"'), len(CAVES))
+        # fallback data URI sits inside single quotes in onerror="...this.src='...'", so raw quotes would break JS
+        fallbacks = re.findall(r"this\.src='([^']*)'", html)
+        self.assertEqual(len(fallbacks), len(CAVES))
+        for uri in fallbacks:
+            self.assertTrue(uri.startswith("data:image/svg+xml,"))
+            ET.fromstring(urllib.parse.unquote(uri.split(",", 1)[1]))
         darks = [float(d) for d in re.findall(r"--dark:([0-9.]+)", html)]
         self.assertEqual(min(darks), round(0.9 - 14 * 0.045, 3))  # the torch's own block is the brightest
         css = terrain_css(DIRT)
