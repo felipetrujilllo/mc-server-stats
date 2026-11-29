@@ -44,7 +44,7 @@ class StatsJsonTests(unittest.TestCase):
     def test_same_boards_as_page_in_same_order(self):
         html = render_page(self.players)
         titles = [b["title"] for b in self.stats["boards"]]
-        self.assertEqual(len(titles), 5)
+        self.assertEqual(len(titles), 6)
         self.assertEqual(sorted(titles, key=html.index), titles)
 
     def test_rows_are_player_then_value_highest_first(self):
@@ -102,7 +102,7 @@ class BuildWritesJsonTests(unittest.TestCase):
             r = subprocess.run([sys.executable, "-m", "mcstats", "build", "--out", tmp], cwd=REPO,
                                env=dict(env, MC_SERVER_DIR=str(FIXTURES)), capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual(len(json.loads((Path(tmp) / "stats.json").read_text())["boards"]), 5)
+            self.assertEqual(len(json.loads((Path(tmp) / "stats.json").read_text())["boards"]), 6)
             self.assertFalse((Path(tmp) / "live.json").exists())
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["index.html", "stats.json"])
 

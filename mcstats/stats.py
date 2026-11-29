@@ -5,6 +5,13 @@ import sys
 from pathlib import Path
 
 TICKS_PER_HOUR = 72000  # 20 ticks/second * 3600 seconds
+CM_PER_BLOCK = 100  # one block is one metre
+
+
+def distance_blocks(custom):
+    """Every way of moving (walk, sprint, swim, fly, boat, horse, elytra...), skipping falls."""
+    return sum(v for k, v in custom.items()
+               if k.endswith("_one_cm") and k != "minecraft:fall_one_cm") // CM_PER_BLOCK
 
 
 def count_advancements(advancements):
@@ -64,5 +71,6 @@ def load_players(server_dir=None):
             "mob_kills": custom.get("minecraft:mob_kills", 0),
             "kills": stats.get("minecraft:killed", {}),
             "advancements": advancements,
+            "distance_blocks": distance_blocks(custom),
         })
     return players

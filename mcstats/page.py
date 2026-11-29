@@ -134,6 +134,7 @@ def boards(players):
         ("Most deaths", ["Player", "Deaths"], [(p["name"], p["deaths"]) for p in ranked(players, "deaths")], "fewest"),
         ("Most mob kills", ["Player", "Mob kills"], [(p["name"], p["mob_kills"]) for p in ranked(players, "mob_kills")], "most"),
         ("Most advancements", ["Player", "Advancements"], [(p["name"], p["advancements"]) for p in ranked(players, "advancements")], "most"),
+        ("Most distance traveled", ["Player", "Blocks"], [(p["name"], p["distance_blocks"]) for p in ranked(players, "distance_blocks")], "most"),
         ("Top killer per mob", ["Mob", "Player", "Kills"], top_killers(players), None),
     ]
 

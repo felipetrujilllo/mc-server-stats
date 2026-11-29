@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mcstats.stats import count_advancements, load_players
+from mcstats.stats import count_advancements, distance_blocks, load_players
 
 FIXTURES = Path(__file__).parent / "fixtures"
 OTTER = "3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63"
@@ -40,6 +40,15 @@ class LoadPlayersTests(unittest.TestCase):
         self.assertAlmostEqual(self.players["PixelMoth"]["hours"], 6.0)  # 432,000 ticks
         self.assertAlmostEqual(self.players["NewbieNova"]["hours"], 2400 / 72000)
 
+    def test_distance_adds_every_movement_stat_in_blocks(self):
+        self.assertEqual(self.players["CraftyOtter"]["distance_blocks"], 37924)  # walk + sprint + swim, 100 cm per block
+        self.assertEqual(self.players["PixelMoth"]["distance_blocks"], 11354)
+        self.assertEqual(self.players["NewbieNova"]["distance_blocks"], 15)
+
+    def test_distance_skips_falls(self):
+        custom = {"minecraft:walk_one_cm": 1000, "minecraft:fall_one_cm": 5000, "minecraft:deaths": 3}
+        self.assertEqual(distance_blocks(custom), 10)
+
     def test_missing_sections_mean_zero(self):
         nova = self.players["NewbieNova"]
         self.assertEqual(nova["deaths"], 0)
@@ -52,7 +61,7 @@ class LoadPlayersTests(unittest.TestCase):
             stats_dir.mkdir(parents=True)
             (stats_dir / (FAKE_UUID + ".json")).write_text(json.dumps({"stats": {}, "DataVersion": 4556}))
             [p] = load_players(tmp)
-        self.assertEqual((p["hours"], p["deaths"], p["mob_kills"], p["kills"]), (0, 0, 0, {}))
+        self.assertEqual((p["hours"], p["deaths"], p["mob_kills"], p["kills"], p["distance_blocks"]), (0, 0, 0, {}, 0))
 
     def test_player_not_in_usercache_is_labelled_by_uuid(self):
         with tempfile.TemporaryDirectory() as tmp:
