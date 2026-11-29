@@ -265,12 +265,17 @@ def player_path(player):
 
 def shell(title, heading, body, now, script, base="", toast="Leaderboard updated!", extra="", css="", badge=""):
     """The page around the boards: sky, title, the two-page book, and the "updated" toast."""
+    site_url = os.environ.get("SITE_URL", "").rstrip("/")
+    og_url = '<meta property="og:url" content="{}">\n'.format(escape(site_url + "/")) if site_url else ""
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{base}<title>{title}</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="Minecraft server stats and leaderboards.">
+{og_url}{base}<title>{title}</title>
 <link rel="icon" href="{icon}">
 <style>{css}</style>
 </head>
@@ -286,7 +291,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <script>{script}</script>
 </body>
 </html>
-""".format(world=caves_html() + pig_html(), badge=badge, icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
+""".format(world=caves_html() + pig_html(), badge=badge, icon=FAVICON, base=base, og_url=og_url, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
            iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
 
 
