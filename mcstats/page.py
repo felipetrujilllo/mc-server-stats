@@ -165,7 +165,7 @@ def top_killers(players):
         for mob, count in p["kills"].items():
             if count > 0 and count > best.get(mob, (None, 0))[1]:
                 best[mob] = (p["name"], count)
-    rows = [(mob.replace("minecraft:", "").replace("_", " "), name, count) for mob, (name, count) in best.items()]
+    rows = [(pretty(mob), name, count) for mob, (name, count) in best.items()]
     return sorted(rows, key=lambda r: (-r[2], r[0]))
 
 
@@ -323,8 +323,8 @@ CATEGORIES = [
 
 
 def pretty(key):
-    """minecraft:diamond_ore -> diamond ore"""
-    return key.split(":", 1)[-1].replace("_", " ")
+    """minecraft:diamond_ore -> Diamond Ore (the game's own capitalisation)"""
+    return key.split(":", 1)[-1].replace("_", " ").title()
 
 
 def duration(ticks):
@@ -334,7 +334,7 @@ def duration(ticks):
 
 def general_row(key, value):
     """One line of the custom stats, in the unit a player would expect."""
-    name = pretty(key)
+    name = pretty(key).lower()
     if key.endswith("_one_cm"):
         return (name.replace(" one cm", "").capitalize() + " distance", "{:,} blocks".format(value // 100))
     if key.endswith("_time") or "time_since" in key:

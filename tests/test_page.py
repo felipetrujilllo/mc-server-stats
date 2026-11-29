@@ -155,10 +155,10 @@ class RenderPageTests(unittest.TestCase):
     def test_top_killer_per_mob(self):
         board = rows(section(self.html, "Top killer per mob"))
         self.assertEqual(board, [
-            ["zombie", "CraftyOtter", "40"],
-            ["skeleton", "PixelMoth", "30"],
-            ["spider", "PixelMoth", "15"],
-            ["creeper", "CraftyOtter", "3"],
+            ["Zombie", "CraftyOtter", "40"],
+            ["Skeleton", "PixelMoth", "30"],
+            ["Spider", "PixelMoth", "15"],
+            ["Creeper", "CraftyOtter", "3"],
         ])
 
     def test_ties_broken_by_name_and_zero_kills_skipped(self):
@@ -170,7 +170,7 @@ class RenderPageTests(unittest.TestCase):
         ]
         html = render_page(players)
         self.assertLess(section(html, "Most deaths").index("Amy"), section(html, "Most deaths").index("Zed_"))
-        self.assertEqual(rows(section(html, "Top killer per mob")), [["zombie", "Amy", "4"]])
+        self.assertEqual(rows(section(html, "Top killer per mob")), [["Zombie", "Amy", "4"]])
 
     def test_crown_on_first_place_ties_share_it_and_zero_gets_none(self):
         self.assertEqual(crowned(section(self.html, "Most play time")), ["CraftyOtter"])
@@ -193,7 +193,7 @@ class RenderPageTests(unittest.TestCase):
         self.assertIn('<a href="players/u-b.html" data-player="&lt;b&gt;">&lt;b&gt;</a>', html)
         self.assertNotIn("<b>", html)
         self.assertNotIn("<i>", html)
-        self.assertIn("&lt;i&gt;", html)
+        self.assertIn("&lt;I&gt;", html)
 
 
 class PlayerPageTests(unittest.TestCase):
@@ -229,8 +229,8 @@ class PlayerPageTests(unittest.TestCase):
         self.assertEqual(general["Jump"], "4,821")
 
     def test_categories_highest_first_and_empty_ones_skipped(self):
-        self.assertEqual(rows(section(self.html, "Blocks mined"))[0], ["stone", "5,230"])
-        self.assertEqual(rows(section(self.html, "Killed by"))[-1], ["player", "1"])
+        self.assertEqual(rows(section(self.html, "Blocks mined"))[0], ["Stone", "5,230"])
+        self.assertEqual(rows(section(self.html, "Killed by"))[-1], ["Player", "1"])
         self.assertNotIn("Items crafted", self.html)
 
     def test_xp_bar_shows_advancements_out_of_all(self):
