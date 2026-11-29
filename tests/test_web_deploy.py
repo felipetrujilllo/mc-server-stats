@@ -47,6 +47,7 @@ class UnitFilesTest(unittest.TestCase):
         self.assertEqual(s["Type"], "oneshot")
         self.assertEqual(s["User"], "mcstats")
         self.assertEqual(build_env()["MC_SERVER_DIR"], EXPORT)
+        self.assertEqual(build_env()["MC_SKINS"], "1")  # the real server downloads skin heads
         self.assertEqual(shlex.split(s["ExecStart"]), ["/usr/bin/python3", "-m", "mcstats", "build", "--out", OUT])
         self.assertIn(OUT, s["ReadWritePaths"].split())  # ProtectSystem=strict would block the write otherwise
 

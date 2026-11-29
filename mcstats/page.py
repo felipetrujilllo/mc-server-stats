@@ -40,6 +40,12 @@ FAVICON = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='
            "<g fill='%23593d29'><rect x='3' y='9' width='2' height='1'/><rect x='10' y='10' width='1' height='2'/><rect x='6' y='13' width='2' height='1'/><rect x='13' y='13' width='1' height='1'/></g>"
            "<g fill='%23b9855c'><rect x='1' y='11' width='1' height='1'/><rect x='7' y='8' width='1' height='1'/><rect x='12' y='9' width='1' height='1'/><rect x='3' y='14' width='1' height='1'/></g></svg>")
 
+# 8x8 default head for players without a downloaded skin: a plain hooded face drawn for this page.
+DEFAULT_HEAD = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'>"
+                "<rect width='8' height='8' fill='%23575757'/><rect x='1' y='2' width='6' height='5' fill='%23a98a6d'/>"
+                "<rect x='1' y='2' width='6' height='1' fill='%238b6d52'/><g fill='%231e1e1e'><rect x='2' y='4' width='1' height='1'/>"
+                "<rect x='5' y='4' width='1' height='1'/></g><rect x='3' y='6' width='2' height='1' fill='%23705540'/></svg>")
+
 # 8x6 pixel crown drawn for this page, shown before each first-place name.
 CROWN = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'>"
          "<g fill='%23f7c32e'><rect x='0' width='1' height='5'/><rect x='7' width='1' height='5'/><rect x='3' width='2' height='5'/>"
@@ -86,7 +92,12 @@ background:url(\"""" + CLOUDS + """\") 0 0/512px 128px repeat-x;animation:drift 
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 .live strong{font-weight:400;color:#5f5}.live.off strong{color:#f55}.live p{margin:0}.live p+p{color:#aaa}
 /* player pages: names link to them; back link at the top of the left page */
-td a{color:inherit;text-decoration:none}
+/* skin heads: the face (8,8) and hat layer (40,8) cut out of the 64px skin file by CSS; --s is the head size */
+.head{--s:16px;display:inline-block;width:var(--s);height:var(--s);margin-right:.45rem;vertical-align:-3px;image-rendering:pixelated;
+background:var(--skin,none) calc(var(--s)*-5) calc(var(--s)*-1)/calc(var(--s)*8) auto no-repeat,
+var(--skin,none) calc(var(--s)*-1) calc(var(--s)*-1)/calc(var(--s)*8) auto no-repeat,url(\"""" + DEFAULT_HEAD + """\") 0 0/100%}
+h1 .head{--s:min(3rem,5vw);margin-right:min(1.2rem,2vw);vertical-align:-.1em}
+td a{color:inherit;text-decoration:none;white-space:nowrap}
 td a.on::after{content:"";display:inline-block;width:8px;height:8px;margin-left:.45rem;vertical-align:1px;background:#5f5;box-shadow:0 0 0 2px #1e6b1e}td a:hover,td a:focus-visible{text-decoration:underline}
 .empty{margin:.3rem .5rem;color:#8a7a5c}
 .more{margin:.4rem .5rem 0;text-align:right;font-size:.85rem}.more a{color:#6b4232}
@@ -171,17 +182,18 @@ def top_killers(players):
     return sorted(rows, key=lambda r: (-r[2], r[0]))
 
 
-def table(headers, rows, crown=None, links=None):
+def table(headers, rows, crown=None, links=None, heads=None):
     """rows sorted highest first. crown="most": rows tied for the highest value (if above 0) get a crown.
-    links: player name -> page address; cells under a "Player" header become links."""
-    links = links or {}
+    links: player name -> page address; cells under a "Player" header become links.
+    heads: player name -> head HTML, shown before the name inside the link."""
+    links, heads = links or {}, heads or {}
     head = "".join("<th>{}</th>".format(h) for h in headers)
     top = None
     if crown == "most" and rows and rows[0][-1] > 0:
         top = rows[0][-1]
     def text(i, c):
         if headers[i] == "Player" and c in links:
-            return '<a href="{}" data-player="{}">{}</a>'.format(escape(links[c]), escape(c), escape(c))
+            return '<a href="{}" data-player="{}">{}{}</a>'.format(escape(links[c]), escape(c), heads.get(c, ""), escape(c))
         return escape(c)
 
     body = "".join(
@@ -208,8 +220,9 @@ def boards(players):
 
 
 def render_stats_json(players, now=None):
-    """The same boards as the page, as JSON for the Discord bot's /mc leaderboard.
-    Each row is [player, value], or [player, mob, kills] for the per-mob board."""
+    """The same boards as the page, as JSON for the Discord bot's /mc leaderboard and #1 alerts.
+    Each row is [player, value], or [player, mob, kills] for the per-mob board.
+    "firsts" says who got each milestone advancement first (see firsts())."""
     now = now or datetime.now(timezone.utc)
     out = []
     for title, headers, rows, _ in boards(players):
@@ -219,12 +232,19 @@ def render_stats_json(players, now=None):
     return json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "boards": out}, indent=1) + "\n"
 
 
+def head(player, skins):
+    """The player's head: cut from their downloaded skin (skins/<uuid>.png) if there is one, else the default head."""
+    if player["uuid"] in skins:  # only UUIDs that passed the format check in skins.py get a file
+        return '<span class="head" style="--skin:url(skins/{}.png)"></span>'.format(escape(player["uuid"]))
+    return '<span class="head"></span>'
+
+
 def player_path(player):
     """Where a player's own page lives, relative to index.html."""
     return "players/{}.html".format(player["uuid"])
 
 
-def shell(title, heading, body, now, script, base="", toast="Leaderboard updated!", extra="", css=""):
+def shell(title, heading, body, now, script, base="", toast="Leaderboard updated!", extra="", css="", badge=""):
     """The page around the boards: sky, title, the two-page book, and the "updated" toast."""
     return """<!DOCTYPE html>
 <html lang="en">
@@ -236,7 +256,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <style>{css}</style>
 </head>
 <body>
-<h1>{heading}</h1>
+<h1>{badge}{heading}</h1>
 <div class="status">
 {extra}<aside class="toast"><span class="icon"></span><p><strong>{toast}</strong><br>
 <time datetime="{iso}">{updated}</time></p></aside>
@@ -247,7 +267,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <script>{script}</script>
 </body>
 </html>
-""".format(icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
+""".format(badge=badge, icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
            iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
 
 
@@ -278,17 +298,18 @@ def book(sections, left_end="", right_end="", left_extra=0):
 MOBS_SHOWN = 10  # the per-mob board grows with every new mob; past this the full list is on the Players spread
 
 
-def render_page(players, now=None):
-    """Return the full HTML page. Every player and mob name is HTML-escaped."""
+def render_page(players, now=None, skins=frozenset()):
+    """Return the full HTML page. Every player and mob name is HTML-escaped. skins: UUIDs with a downloaded skin."""
     now = now or datetime.now(timezone.utc)
     links = {p["name"]: player_path(p) for p in players}
+    heads = {p["name"]: head(p, skins) for p in players}
     sections = []
     for title, headers, rows, crown in boards(players):
         more = ""
         if title == "Top killer per mob" and len(rows) > MOBS_SHOWN:
             more = '\n<p class="more"><a href="players.html#mobs">+{} more mobs</a></p>'.format(len(rows) - MOBS_SHOWN)
             rows = rows[:MOBS_SHOWN]
-        sections.append((title, table(headers, rows, crown=crown, links=links) + more))
+        sections.append((title, table(headers, rows, crown=crown, links=links, heads=heads) + more))
     boards_html = ['<section><h2>{}</h2>\n{}</section>'.format(title, t) for title, t in sections]
     # Two book pages: first four boards on the left, the rest on the right; turn the page for the player list.
     body = spread(boards_html[:4], boards_html[4:], right_end=turn("players.html", "Players", "next"))
@@ -296,10 +317,11 @@ def render_page(players, now=None):
                  extra='<aside class="live" id="live" hidden></aside>\n', css=FLIP_BACK)
 
 
-def render_players_page(players, now=None):
+def render_players_page(players, now=None, skins=frozenset()):
     """The next spread of the book: every player (A to Z, linking to their page) and server-wide totals."""
     now = now or datetime.now(timezone.utc)
     links = {p["name"]: player_path(p) for p in players}
+    heads = {p["name"]: head(p, skins) for p in players}
     roster = sorted(players, key=lambda p: p["name"].lower())
     total = lambda key: sum(p[key] for p in players)
     totals = [
@@ -311,13 +333,13 @@ def render_players_page(players, now=None):
         ("Distance (blocks)", "{:,}".format(total("distance_blocks"))),
     ]
     sections = [
-        ("Players", table(["Player", "Hours"], [(p["name"], round(p["hours"], 1)) for p in roster], links=links)
+        ("Players", table(["Player", "Hours"], [(p["name"], round(p["hours"], 1)) for p in roster], links=links, heads=heads)
          if players else '<p class="empty">Nobody has played yet.</p>'),
         ("Server totals", kv_table(["Stat", "Total"], totals)),
     ]
     mobs = top_killers(players)
     if len(mobs) > MOBS_SHOWN:  # the leaderboard shows the top few and links here for the rest
-        sections.append(("Top killer per mob", '<div id="mobs"></div>' + table(["Mob", "Player", "Kills"], mobs, links=links)))
+        sections.append(("Top killer per mob", '<div id="mobs"></div>' + table(["Mob", "Player", "Kills"], mobs, links=links, heads=heads)))
     body = book(sections, left_end=turn("index.html", "Leaderboard", "prev"))
     return shell("Players - Server stats", "Players", body, now, AGO_JS + "\n" + ONLINE_JS, toast="Stats updated!", css=FLIP_FORWARD)
 
@@ -401,7 +423,7 @@ def xp_bar(done, total=ADVANCEMENTS_TOTAL):
         done=done, total=total, pct=share * 100, whole=int(share * 100))
 
 
-def render_player_page(player, players, now=None):
+def render_player_page(player, players, now=None, skins=frozenset()):
     """One player's own page: where they rank on each board, then every stat in their stats file."""
     now = now or datetime.now(timezone.utc)
     n = len(players)
@@ -429,7 +451,7 @@ def render_player_page(player, players, now=None):
     body = book(sections, left_extra=5).replace('<div class="page">\n', '<div class="page">\n' + top, 1)
     # <base> makes the textures, fonts and links resolve from the site root, since this page sits in players/.
     return shell(player["name"] + " - Server stats", player["name"], body, now, AGO_JS,
-                 base='<base href="../">\n', toast="Stats updated!")
+                 base='<base href="../">\n', toast="Stats updated!", badge=head(player, skins))
 
 
 def write_page(out_dir, html, name="index.html"):

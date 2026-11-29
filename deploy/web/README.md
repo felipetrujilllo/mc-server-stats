@@ -254,6 +254,18 @@ systemctl daemon-reload
 Replace `<bot-ip>` with the bot container's address. If the bot is down, the build keeps working and
 the page hides the box once its data is 3 minutes old.
 
+## Skin heads
+
+Each player's head shows next to their name. The build looks the player up by UUID on Mojang's public
+profile service, downloads their skin once a day into `/var/www/mcstats/skins/`, and the page cuts the
+face out of it with CSS. Visitors' browsers only load the copy on this site, never anything from Mojang
+or a head service. This is on by default (`MC_SKINS=1` in `mcstats-build.service`), so after pulling
+this change repeat step 7's `cp` and `systemctl daemon-reload`.
+
+It needs the container to reach `sessionserver.mojang.com` and `textures.minecraft.net` over HTTPS.
+If it can't, or the server runs in offline mode (no real accounts, so no skins), the build still works
+and everyone gets a plain default head. Failed lookups are retried after 6 hours, not every minute.
+
 ## Undo
 
 > **Warning: `pct destroy` permanently deletes CT 101 and everything inside it.** It does not touch CT 100

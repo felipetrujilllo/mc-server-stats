@@ -15,6 +15,9 @@ A leaderboard page with seven boards, rebuilt every minute from the server's own
 - **Most distance traveled** (in blocks, falls not counted)
 - **Top killer per mob** (who has killed the most of each mob type)
 
+Every name has the player's skin head next to it, downloaded by the build once a day and served
+from the site itself (see [deploy/web/README.md](deploy/web/README.md#skin-heads)).
+
 Click a player's name to open their own page: where they rank on each board, then every stat
 in their stats file (general stats, mobs killed, killed by, blocks mined, items crafted and so on).
 

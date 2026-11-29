@@ -8,6 +8,7 @@ import sys
 
 from mcstats.live import fetch_live
 from mcstats.page import player_path, render_page, render_player_page, render_players_page, render_stats_json, write_page
+from mcstats.skins import existing_skins, update_skins
 from mcstats.stats import load_players
 
 
@@ -41,10 +42,12 @@ def main():
         players = load_players()
     except (RuntimeError, FileNotFoundError) as e:
         sys.exit("error: {}".format(e))
-    write_page(args.out, render_page(players))
-    write_page(args.out, render_players_page(players), name="players.html")
+    # MC_SKINS=1: download missing/day-old skins from Mojang (the real server). Otherwise just use what's already there.
+    skins = update_skins(args.out, players) if os.environ.get("MC_SKINS") == "1" else existing_skins(args.out, players)
+    write_page(args.out, render_page(players, skins=skins))
+    write_page(args.out, render_players_page(players, skins=skins), name="players.html")
     for p in players:
-        write_page(args.out, render_player_page(p, players), name=player_path(p))
+        write_page(args.out, render_player_page(p, players, skins=skins), name=player_path(p))
     write_page(args.out, render_stats_json(players), name="stats.json")
     live_url = os.environ.get("LIVE_URL")
     if live_url:
