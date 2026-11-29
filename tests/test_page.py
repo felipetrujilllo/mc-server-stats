@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mcstats.page import render_page, write_page
+from mcstats.page import render_page, render_player_page, write_page
 from mcstats.stats import load_players
 
 FIXTURES = (Path(__file__).parent / "fixtures").resolve()
@@ -28,8 +28,16 @@ def name_order(html):
     return sorted((n for n in NAMES if n in html), key=html.index)
 
 
+def untag(html):
+    return re.sub(r"<[^>]+>", "", html)
+
+
 def rows(html):
-    return [re.findall(r"<td[^>]*>(.*?)</td>", r) for r in re.findall(r"<tr>(.*?)</tr>", html)][1:]
+    return [[untag(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", r)] for r in re.findall(r"<tr>(.*?)</tr>", html)][1:]
+
+
+def crowned(html):
+    return [untag(c) for c in re.findall(r'<td class="top">(.*?)</td>', html)]
 
 
 class ServeCommandTests(unittest.TestCase):
@@ -72,6 +80,15 @@ class BuildCommandTests(unittest.TestCase):
             html = (Path(tmp) / "index.html").read_text(encoding="utf-8")
         for name in NAMES:
             self.assertIn(name, html)
+
+    def test_build_writes_one_page_per_player(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self.run_build(dict(os.environ, MC_SERVER_DIR=str(FIXTURES)), tmp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            pages = sorted(p.name for p in (Path(tmp) / "players").iterdir())
+            otter = (Path(tmp) / "players" / "3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html").read_text(encoding="utf-8")
+        self.assertEqual(len(pages), 3)
+        self.assertIn("<h1>CraftyOtter</h1>", otter)
 
     def test_build_without_mc_server_dir_fails_with_message(self):
         env = {k: v for k, v in os.environ.items() if k != "MC_SERVER_DIR"}
@@ -138,9 +155,9 @@ class RenderPageTests(unittest.TestCase):
 
     def test_ties_broken_by_name_and_zero_kills_skipped(self):
         players = [
-            {"name": "Zed_", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0,
+            {"name": "Zed_", "uuid": "u-Zed_", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0,
              "kills": {"minecraft:zombie": 4, "minecraft:cave_spider": 0}},
-            {"name": "Amy", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0,
+            {"name": "Amy", "uuid": "u-Amy", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0,
              "kills": {"minecraft:zombie": 4}},
         ]
         html = render_page(players)
@@ -148,27 +165,73 @@ class RenderPageTests(unittest.TestCase):
         self.assertEqual(rows(section(html, "Top killer per mob")), [["zombie", "Amy", "4"]])
 
     def test_crown_on_first_place_ties_share_it_and_zero_gets_none(self):
-        self.assertEqual(re.findall(r'<td class="top">(.*?)</td>', section(self.html, "Most play time")), ["CraftyOtter"])
+        self.assertEqual(crowned(section(self.html, "Most play time")), ["CraftyOtter"])
         # deaths: the crown goes to whoever died least (NewbieNova, 0 deaths)
-        self.assertEqual(re.findall(r'<td class="top">(.*?)</td>', section(self.html, "Most deaths")), ["NewbieNova"])
+        self.assertEqual(crowned(section(self.html, "Most deaths")), ["NewbieNova"])
         self.assertNotIn('class="top"', section(self.html, "Top killer per mob"))
         players = [
-            {"name": "Amy", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "kills": {}},
-            {"name": "Zed_", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "kills": {}},
+            {"name": "Amy", "uuid": "u-Amy", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "kills": {}},
+            {"name": "Zed_", "uuid": "u-Zed_", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "kills": {}},
         ]
         html = render_page(players)
-        self.assertEqual(re.findall(r'<td class="top">(.*?)</td>', section(html, "Most play time")), ["Amy", "Zed_"])
+        self.assertEqual(crowned(section(html, "Most play time")), ["Amy", "Zed_"])
         self.assertNotIn('class="top"', section(html, "Most mob kills"))
-        self.assertEqual(re.findall(r'<td class="top">(.*?)</td>', section(html, "Most deaths")), ["Amy", "Zed_"])
+        self.assertEqual(crowned(section(html, "Most deaths")), ["Amy", "Zed_"])
 
     def test_names_are_html_escaped(self):
-        players = [{"name": "<b>", "hours": 1.0, "deaths": 1, "mob_kills": 1, "advancements": 1, "distance_blocks": 0,
+        players = [{"name": "<b>", "uuid": "u-b", "hours": 1.0, "deaths": 1, "mob_kills": 1, "advancements": 1, "distance_blocks": 0,
                     "kills": {"minecraft:<i>": 2}}]
         html = render_page(players)
-        self.assertIn("<td>&lt;b&gt;</td>", html)
+        self.assertIn('<a href="players/u-b.html">&lt;b&gt;</a>', html)
         self.assertNotIn("<b>", html)
         self.assertNotIn("<i>", html)
         self.assertIn("&lt;i&gt;", html)
+
+
+class PlayerPageTests(unittest.TestCase):
+    def setUp(self):
+        self.players = load_players(FIXTURES)
+        self.otter = next(p for p in self.players if p["name"] == "CraftyOtter")
+        self.html = render_player_page(self.otter, self.players)
+
+    def test_leaderboard_names_link_to_player_pages(self):
+        html = render_page(self.players)
+        self.assertIn('<a href="players/3f9c2a71-8d4e-4b6a-9c15-7e2d0b8a4f63.html">CraftyOtter</a>', html)
+        self.assertNotIn('<a href="players/', section(html, "Top killer per mob").split("</tr>")[0])  # headers stay plain
+
+    def test_assets_and_back_link_resolve_from_site_root(self):
+        self.assertIn('<base href="../">', self.html)
+        self.assertIn('href="index.html"', self.html)
+
+    def test_overview_shows_value_and_rank(self):
+        self.assertEqual(rows(section(self.html, "Overview")), [
+            ["Play time", "18h 0m", "#1 of 3"],
+            ["Deaths", "7", "#1 of 3"],
+            ["Mob kills", "55", "#1 of 3"],
+            ["Advancements", "5", "#1 of 3"],
+            ["Distance (blocks)", "37,924", "#1 of 3"],
+        ])
+
+    def test_general_lists_every_custom_stat_in_friendly_units(self):
+        general = dict(rows(section(self.html, "General")))
+        self.assertEqual(len(general), 15)
+        self.assertEqual(general["Walk distance"], "25,438 blocks")
+        self.assertEqual(general["Sneak time"], "3m")
+        self.assertEqual(general["Damage dealt"], "922.5 hearts")
+        self.assertEqual(general["Jump"], "4,821")
+
+    def test_categories_highest_first_and_empty_ones_skipped(self):
+        self.assertEqual(rows(section(self.html, "Blocks mined"))[0], ["stone", "5,230"])
+        self.assertEqual(rows(section(self.html, "Killed by"))[-1], ["player", "1"])
+        self.assertNotIn("Items crafted", self.html)
+
+    def test_player_with_no_stats_still_renders(self):
+        nova = {"name": "<Nova>", "uuid": "u1", "hours": 0, "deaths": 0, "mob_kills": 0, "advancements": 0,
+                "distance_blocks": 0, "kills": {}, "all_stats": {}}
+        html = render_player_page(nova, [nova])
+        self.assertIn("<h1>&lt;Nova&gt;</h1>", html)
+        self.assertIn("Nothing yet.", html)
+        self.assertNotIn("<Nova>", html)
 
 
 class WritePageTests(unittest.TestCase):

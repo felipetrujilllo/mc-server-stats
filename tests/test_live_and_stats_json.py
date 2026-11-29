@@ -104,7 +104,7 @@ class BuildWritesJsonTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(len(json.loads((Path(tmp) / "stats.json").read_text())["boards"]), 6)
             self.assertFalse((Path(tmp) / "live.json").exists())
-            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["index.html", "stats.json"])
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["index.html", "players", "stats.json"])
 
     def test_build_copies_live_json(self):
         with tempfile.TemporaryDirectory() as tmp:

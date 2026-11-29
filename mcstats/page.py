@@ -47,7 +47,7 @@ background:#7a3b22;box-shadow:inset 0 0 0 4px #a0522d,0 -6px #3b1a0e,0 6px #3b1a
 /* book look: leather cover (main), two cream pages, red stitching down the spine */
 .page{padding:.5rem 1.5rem 1rem;background:#f6efd9;box-shadow:inset 0 0 0 4px #dccfae}
 .page:first-child{border-right:4px dashed #b8262c}.page:last-child{border-left:4px dashed #b8262c}
-@media(max-width:700px){main{grid-template-columns:1fr}.page{border:0!important}aside.toast{position:static;width:fit-content;margin:24px 16px 0 auto}}
+@media(max-width:700px){main{grid-template-columns:1fr}.page{border:0!important;padding:.5rem 1rem 1rem}aside.toast{position:static;width:fit-content;margin:24px 16px 0 auto}}
 h2{margin:1rem 0 .5rem;padding:.3rem;text-align:center;font:900 1.1rem Monocraft,monospace;color:#f3e9dc;text-shadow:2px 2px #3e2418;
 background:#8a5a44;box-shadow:inset 0 -4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}
 @font-face{font-family:Monocraft;font-weight:400;src:url(Monocraft.otf)}@font-face{font-family:Monocraft;font-weight:900;src:url(Monocraft-Black.otf)}
@@ -56,7 +56,7 @@ color:transparent;background:linear-gradient(#fff7,#fff7),url(stone.png) 0 0/32p
 /* logo look: 4 chained 2px drops = deep dark 3D side, then a black outline */
 filter:drop-shadow(0 2px 0 #3c3c3c) drop-shadow(0 2px 0 #333) drop-shadow(0 2px 0 #2a2a2a) drop-shadow(0 2px 0 #222) drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000)}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #dccfae}
-td.n,th:last-child{text-align:right}
+.n,th:last-child{text-align:right}td.n{white-space:nowrap}
 /* advancement-style toast, bottom right; icon = grass block, like the game's root advancement */
 .toast{position:fixed;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#212121;color:#fff;
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
@@ -72,7 +72,11 @@ background:url(\"""" + CLOUDS + """\") 0 0/512px 128px repeat-x;animation:drift 
 .live{position:fixed;left:16px;bottom:16px;max-width:18rem;padding:10px 14px;background:#212121;color:#fff;font-size:.85rem;line-height:1.5;
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 .live strong{font-weight:400;color:#5f5}.live.off strong{color:#f55}.live p{margin:0}.live ul{margin:.3rem 0 0;padding:0;list-style:none;color:#aaa}
-@media(max-width:700px){aside.live{position:static;width:fit-content;margin:24px auto 0 16px}}"""
+@media(max-width:700px){aside.live{position:static;width:fit-content;margin:24px auto 0 16px}}
+/* player pages: names link to them; back link at the top of the left page */
+td a{color:inherit;text-decoration:none}td a:hover,td a:focus-visible{text-decoration:underline}
+.back{display:inline-block;margin-top:.8rem;color:#6b4232;font-weight:900}.back:hover{color:#3e2418}
+.empty{margin:.3rem .5rem;color:#8a7a5c}"""
 
 
 # Turns the UTC build time into "5 min ago" in the reader's browser; without JS the UTC time stays.
@@ -108,19 +112,26 @@ def top_killers(players):
     return sorted(rows, key=lambda r: (-r[2], r[0]))
 
 
-def table(headers, rows, crown=None):
+def table(headers, rows, crown=None, links=None):
     """rows sorted highest first. crown="most": rows tied for the highest value (if above 0) get a crown;
-    crown="fewest": rows tied for the lowest value get one (0 counts, e.g. never died)."""
+    crown="fewest": rows tied for the lowest value get one (0 counts, e.g. never died).
+    links: player name -> page address; cells under a "Player" header become links."""
+    links = links or {}
     head = "".join("<th>{}</th>".format(h) for h in headers)
     top = None
     if crown == "most" and rows and rows[0][-1] > 0:
         top = rows[0][-1]
     elif crown == "fewest" and rows:
         top = rows[-1][-1]
+    def text(i, c):
+        if headers[i] == "Player" and c in links:
+            return '<a href="{}">{}</a>'.format(escape(links[c]), escape(c))
+        return escape(c)
+
     body = "".join(
         "<tr>" + "".join('<td class="n">{}</td>'.format(c) if isinstance(c, (int, float))
-                         else '<td class="top">{}</td>'.format(escape(c)) if i == 0 and top is not None and row[-1] == top
-                         else "<td>{}</td>".format(escape(c))
+                         else '<td class="top">{}</td>'.format(text(i, c)) if i == 0 and top is not None and row[-1] == top
+                         else "<td>{}</td>".format(text(i, c))
                          for i, c in enumerate(row)) + "</tr>\n"
         for row in rows
     )
@@ -151,45 +162,145 @@ def render_stats_json(players, now=None):
     return json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "boards": out}, indent=1) + "\n"
 
 
-def render_page(players, now=None):
-    """Return the full HTML page. Every player and mob name is HTML-escaped."""
-    now = now or datetime.now(timezone.utc)
-    sections = [(title, table(headers, rows, crown=crown)) for title, headers, rows, crown in boards(players)]
-    boards_html = ['<section><h2>{}</h2>\n{}</section>'.format(title, t) for title, t in sections]
-    # Two book pages: first three boards on the left, the rest on the right.
-    body = '<div class="page">\n{}\n</div>\n<div class="page">\n{}\n</div>'.format("\n".join(boards_html[:3]), "\n".join(boards_html[3:]))
+def player_path(player):
+    """Where a player's own page lives, relative to index.html."""
+    return "players/{}.html".format(player["uuid"])
+
+
+def shell(title, heading, body, now, script, base="", toast="Leaderboard updated!", extra=""):
+    """The page around the boards: sky, title, the two-page book, and the "updated" toast."""
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Server leaderboard</title>
+{base}<title>{title}</title>
 <style>{css}</style>
 </head>
 <body>
-<h1>Server leaderboard</h1>
+<h1>{heading}</h1>
 <main>
 {body}
 </main>
-<aside class="toast"><span class="icon"></span><p><strong>Leaderboard updated!</strong><br>
+<aside class="toast"><span class="icon"></span><p><strong>{toast}</strong><br>
 <time datetime="{iso}">{updated}</time></p></aside>
-<aside class="live" id="live" hidden></aside>
-<script>{script}</script>
+{extra}<script>{script}</script>
 </body>
 </html>
-""".format(css=CSS, body=body, script=AGO_JS + "\n" + LIVE_JS, iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
+""".format(base=base, title=escape(title), heading=escape(heading), css=CSS, body=body, toast=toast, extra=extra, script=script,
+           iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
+
+
+def book(sections):
+    """Two book pages from (title, html) sections: fill the left page with about half the rows, the rest go right."""
+    sizes = [max(1, html.count("<tr>")) + 2 for _, html in sections]  # +2 for the heading
+    left, total, half = 0, 0, sum(sizes) / 2
+    while left < len(sections) - 1 and total + sizes[left] / 2 <= half:
+        total += sizes[left]
+        left += 1
+    left = max(left, 1)
+    html = ['<section><h2>{}</h2>\n{}</section>'.format(escape(title), t) for title, t in sections]
+    return '<div class="page">\n{}\n</div>\n<div class="page">\n{}\n</div>'.format("\n".join(html[:left]), "\n".join(html[left:]))
+
+
+def render_page(players, now=None):
+    """Return the full HTML page. Every player and mob name is HTML-escaped."""
+    now = now or datetime.now(timezone.utc)
+    links = {p["name"]: player_path(p) for p in players}
+    sections = [(title, table(headers, rows, crown=crown, links=links)) for title, headers, rows, crown in boards(players)]
+    boards_html = ['<section><h2>{}</h2>\n{}</section>'.format(title, t) for title, t in sections]
+    # Two book pages: first three boards on the left, the rest on the right.
+    body = '<div class="page">\n{}\n</div>\n<div class="page">\n{}\n</div>'.format("\n".join(boards_html[:3]), "\n".join(boards_html[3:]))
+    return shell("Server leaderboard", "Server leaderboard", body, now, AGO_JS + "\n" + LIVE_JS,
+                 extra='<aside class="live" id="live" hidden></aside>\n')
+
+
+# Player page: the stats file's categories, in this order, with their headings and first column.
+CATEGORIES = [
+    ("minecraft:killed", "Mobs killed", "Mob"),
+    ("minecraft:killed_by", "Killed by", "Mob"),
+    ("minecraft:mined", "Blocks mined", "Block"),
+    ("minecraft:crafted", "Items crafted", "Item"),
+    ("minecraft:used", "Items used", "Item"),
+    ("minecraft:broken", "Tools broken", "Item"),
+    ("minecraft:picked_up", "Picked up", "Item"),
+    ("minecraft:dropped", "Dropped", "Item"),
+]
+
+
+def pretty(key):
+    """minecraft:diamond_ore -> diamond ore"""
+    return key.split(":", 1)[-1].replace("_", " ")
+
+
+def duration(ticks):
+    minutes = int(ticks // 1200)  # 20 ticks/second
+    return "{}h {}m".format(minutes // 60, minutes % 60) if minutes >= 60 else "{}m".format(minutes)
+
+
+def general_row(key, value):
+    """One line of the custom stats, in the unit a player would expect."""
+    name = pretty(key)
+    if key.endswith("_one_cm"):
+        return (name.replace(" one cm", "").capitalize() + " distance", "{:,} blocks".format(value // 100))
+    if key.endswith("_time") or "time_since" in key:
+        return (name.capitalize(), duration(value))
+    if key.startswith("minecraft:damage_"):  # stored as tenths of a health point; a heart is 2 points
+        return (name.capitalize(), "{:,.1f} hearts".format(value / 20))
+    return (name.capitalize(), "{:,}".format(value))
+
+
+def kv_table(headers, rows):
+    """A table whose cells are already text; every column after the first is right-aligned and kept on one line."""
+    head = "".join('<th class="n">{}</th>'.format(escape(h)) if i else "<th>{}</th>".format(escape(h)) for i, h in enumerate(headers))
+    body = "".join("<tr>" + "".join('<td class="n">{}</td>'.format(escape(c)) if i else "<td>{}</td>".format(escape(c))
+                                    for i, c in enumerate(row)) + "</tr>\n" for row in rows)
+    return "<table><tr>{}</tr>\n{}</table>".format(head, body)
+
+
+def rank(players, player, key):
+    """1 + how many players beat this one on key (ties share a rank)."""
+    return 1 + sum(1 for p in players if p[key] > player[key])
+
+
+def render_player_page(player, players, now=None):
+    """One player's own page: where they rank on each board, then every stat in their stats file."""
+    now = now or datetime.now(timezone.utc)
+    n = len(players)
+    overview = [
+        ("Play time", duration(player["hours"] * 72000), "hours"),
+        ("Deaths", "{:,}".format(player["deaths"]), "deaths"),
+        ("Mob kills", "{:,}".format(player["mob_kills"]), "mob_kills"),
+        ("Advancements", "{:,}".format(player["advancements"]), "advancements"),
+        ("Distance (blocks)", "{:,}".format(player["distance_blocks"]), "distance_blocks"),
+    ]
+    sections = [("Overview", kv_table(["Stat", "Value", "Rank"],
+                                      [(label, value, "#{} of {}".format(rank(players, player, key), n)) for label, value, key in overview]))]
+    stats = player.get("all_stats", {})
+    custom = stats.get("minecraft:custom", {})
+    sections.append(("General", kv_table(["Stat", "Value"], [general_row(k, v) for k, v in sorted(custom.items())])
+                     if custom else '<p class="empty">Nothing yet.</p>'))
+    for key, title, first in CATEGORIES:
+        counts = {k: v for k, v in stats.get(key, {}).items() if v > 0}
+        if counts:
+            rows = [(pretty(k), "{:,}".format(v)) for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+            sections.append((title, kv_table([first, "Count"], rows)))
+    body = book(sections).replace('<div class="page">\n', '<div class="page">\n<a class="back" href="index.html">&laquo; Leaderboard</a>\n', 1)
+    # <base> makes the textures, fonts and links resolve from the site root, since this page sits in players/.
+    return shell(player["name"] + " - Server stats", player["name"], body, now, AGO_JS,
+                 base='<base href="../">\n', toast="Stats updated!")
 
 
 def write_page(out_dir, html, name="index.html"):
     """Write out_dir/<name> via a temp file + rename, so readers never see a half-written file."""
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=out_dir, prefix=".{}-".format(Path(name).stem), suffix=".tmp")  # same folder: rename stays atomic
+    target = Path(out_dir) / name  # name may include a subfolder, e.g. players/<uuid>.html
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".{}-".format(target.stem), suffix=".tmp")  # same folder: rename stays atomic
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(html)
         os.chmod(tmp, 0o644)  # mkstemp makes 0600; the web server user must be able to read it
-        os.replace(tmp, out_dir / name)
+        os.replace(tmp, target)
     except BaseException:
         os.unlink(tmp)
         raise

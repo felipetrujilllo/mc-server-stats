@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from mcstats.live import fetch_live
-from mcstats.page import render_page, render_stats_json, write_page
+from mcstats.page import player_path, render_page, render_player_page, render_stats_json, write_page
 from mcstats.stats import load_players
 
 
@@ -15,7 +15,7 @@ def serve(out, port):
     """Dev preview: rebuild on every page load, so edits to the code show up on refresh."""
     class Handler(http.server.SimpleHTTPRequestHandler):
         def do_GET(self):
-            if self.path in ("/", "/index.html"):
+            if self.path in ("/", "/index.html") or self.path.startswith("/players/"):
                 # A fresh process re-imports the code, so edits to page.py take effect.
                 subprocess.run([sys.executable, "-m", "mcstats", "build", "--out", out])
             super().do_GET()
@@ -28,7 +28,7 @@ def serve(out, port):
 def main():
     parser = argparse.ArgumentParser(prog="mcstats")
     sub = parser.add_subparsers(dest="command", required=True)
-    build = sub.add_parser("build", help="write <out>/index.html + stats.json from the server in MC_SERVER_DIR "
+    build = sub.add_parser("build", help="write <out>/index.html, players/<uuid>.html + stats.json from the server in MC_SERVER_DIR "
                                           "(+ live.json from the Discord bot at LIVE_URL, if set)")
     build.add_argument("--out", required=True, help="folder to write index.html into")
     dev = sub.add_parser("serve", help="dev preview on localhost, rebuilt on every page load")
@@ -42,6 +42,8 @@ def main():
     except (RuntimeError, FileNotFoundError) as e:
         sys.exit("error: {}".format(e))
     write_page(args.out, render_page(players))
+    for p in players:
+        write_page(args.out, render_player_page(p, players), name=player_path(p))
     write_page(args.out, render_stats_json(players), name="stats.json")
     live_url = os.environ.get("LIVE_URL")
     if live_url:

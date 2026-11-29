@@ -72,5 +72,6 @@ def load_players(server_dir=None):
             "kills": stats.get("minecraft:killed", {}),
             "advancements": advancements,
             "distance_blocks": distance_blocks(custom),
+            "all_stats": stats,  # every category, for the player's own page
         })
     return players
