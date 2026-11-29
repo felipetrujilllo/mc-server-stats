@@ -139,7 +139,7 @@ class RenderPageTests(unittest.TestCase):
     def test_distance_highest_first_in_blocks(self):
         board = section(self.html, "Most distance traveled")
         self.assertEqual(name_order(board), ["CraftyOtter", "PixelMoth", "NewbieNova"])
-        self.assertEqual([r[1] for r in rows(board)], ["37924", "11354", "15"])
+        self.assertEqual([r[1] for r in rows(board)], ["37,924", "11,354", "15"])
 
     def test_longest_alive_in_hours(self):
         board = section(self.html, "Longest alive right now")

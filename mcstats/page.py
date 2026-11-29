@@ -187,7 +187,7 @@ def table(headers, rows, crown=None, links=None):
         return escape(c)
 
     body = "".join(
-        "<tr>" + "".join('<td class="n">{}</td>'.format(c) if isinstance(c, (int, float))
+        "<tr>" + "".join('<td class="n">{:,}</td>'.format(c) if isinstance(c, (int, float))
                          else '<td class="top">{}</td>'.format(text(i, c)) if i == 0 and top is not None and row[-1] == top
                          else "<td>{}</td>".format(text(i, c))
                          for i, c in enumerate(row)) + "</tr>\n"
