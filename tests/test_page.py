@@ -222,11 +222,14 @@ class PlayerPageTests(unittest.TestCase):
 
     def test_general_lists_every_custom_stat_in_friendly_units(self):
         general = dict(rows(section(self.html, "General")))
-        self.assertEqual(len(general), 15)
-        self.assertEqual(general["Walk distance"], "25,438 blocks")
-        self.assertEqual(general["Sneak time"], "0.1 hrs")
+        self.assertEqual(len(general), 14)  # 15 in the file, minus time since rest
+        self.assertNotIn("Time since rest", general)
+        self.assertEqual(general["Distance walked"], "25,438 blocks")
+        self.assertEqual(general["Time sneaking"], "0.1 hrs")
         self.assertEqual(general["Damage dealt"], "922.5 hearts")
-        self.assertEqual(general["Jump"], "4,821")
+        self.assertEqual(general["Jumps"], "4,821")
+        self.assertEqual(general["Times quit"], "42")
+        self.assertEqual(general["Time in world"], "18.2 hrs")
 
     def test_general_goes_on_the_right_page(self):
         left, right = self.html.split('<div class="page">')[1:3]

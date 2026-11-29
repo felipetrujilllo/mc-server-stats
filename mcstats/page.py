@@ -335,16 +335,37 @@ def duration(ticks):
     return "{:,.1f} hrs".format(ticks / 72000)  # 20 ticks/second * 3600
 
 
+# What the game's statistics screen calls them (sentence case). Anything not listed gets a tidied-up name.
+STAT_NAMES = {
+    "jump": "Jumps", "leave_game": "Times quit", "total_world_time": "Time in world", "play_time": "Play time",
+    "sneak_time": "Time sneaking", "time_since_death": "Time since death", "deaths": "Deaths", "mob_kills": "Mob kills",
+    "player_kills": "Player kills", "damage_dealt": "Damage dealt", "damage_taken": "Damage taken",
+    "animals_bred": "Animals bred", "fish_caught": "Fish caught", "traded_with_villager": "Villager trades",
+    "talked_to_villager": "Talked to villagers", "enchant_item": "Items enchanted", "sleep_in_bed": "Times slept in a bed",
+    "open_chest": "Chests opened", "open_enderchest": "Ender chests opened", "eat_cake_slice": "Cake slices eaten",
+    "drop": "Items dropped", "raid_win": "Raids won", "raid_trigger": "Raids triggered", "bell_ring": "Bells rung",
+    "interact_with_crafting_table": "Crafting table uses", "interact_with_furnace": "Furnace uses",
+    "walk_one_cm": "Distance walked", "sprint_one_cm": "Distance sprinted", "swim_one_cm": "Distance swum",
+    "crouch_one_cm": "Distance crouched", "climb_one_cm": "Distance climbed", "fall_one_cm": "Distance fallen",
+    "fly_one_cm": "Distance flown", "aviate_one_cm": "Distance by elytra", "boat_one_cm": "Distance by boat",
+    "horse_one_cm": "Distance by horse", "minecart_one_cm": "Distance by minecart", "pig_one_cm": "Distance by pig",
+    "strider_one_cm": "Distance by strider", "walk_on_water_one_cm": "Distance walked on water",
+    "walk_under_water_one_cm": "Distance walked under water",
+}
+HIDDEN_STATS = {"minecraft:time_since_rest"}  # only matters for phantoms; nobody wants to read it
+
+
 def general_row(key, value):
-    """One line of the custom stats, in the unit a player would expect."""
-    name = pretty(key).lower()
+    """One line of the custom stats: a friendly name, and the value in the unit a player would expect."""
+    short = key.split(":", 1)[-1]
+    name = STAT_NAMES.get(short) or pretty(key).lower().replace(" one cm", " distance").capitalize()
     if key.endswith("_one_cm"):
-        return (name.replace(" one cm", "").capitalize() + " distance", "{:,} blocks".format(value // 100))
+        return (name, "{:,} blocks".format(value // 100))
     if key.endswith("_time") or "time_since" in key:
-        return (name.capitalize(), duration(value))
+        return (name, duration(value))
     if key.startswith("minecraft:damage_"):  # stored as tenths of a health point; a heart is 2 points
-        return (name.capitalize(), "{:,.1f} hearts".format(value / 20))
-    return (name.capitalize(), "{:,}".format(value))
+        return (name, "{:,.1f} hearts".format(value / 20))
+    return (name, "{:,}".format(value))
 
 
 def kv_table(headers, rows):
@@ -384,7 +405,7 @@ def render_player_page(player, players, now=None):
     sections = [("Overview", kv_table(["Stat", "Value", "Rank"],
                                       [(label, value, "#{} of {}".format(rank(players, player, key), n)) for label, value, key in overview]))]
     stats = player.get("all_stats", {})
-    custom = stats.get("minecraft:custom", {})
+    custom = {k: v for k, v in stats.get("minecraft:custom", {}).items() if k not in HIDDEN_STATS}
     for key, title, first in CATEGORIES:
         counts = {k: v for k, v in stats.get(key, {}).items() if v > 0}
         if counts:
