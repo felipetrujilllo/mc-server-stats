@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
-from mcstats.stats import ADVANCEMENTS_TOTAL
+from mcstats.stats import ADVANCEMENTS_TOTAL, FIRSTS
 
 # Our own 16x16 dirt-style pixel tile (not Mojang's texture file), inlined so the page stays one file.
 DIRT = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'>"
@@ -231,7 +231,21 @@ def render_stats_json(players, now=None):
         if headers[0] == "Mob":  # bot shows the player first: [player, mob, kills]
             rows = [(name, mob, kills) for mob, name, kills in rows]
         out.append({"title": title, "unit": headers[-1].lower(), "rows": [list(r) for r in rows]})
-    return json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "boards": out}, indent=1) + "\n"
+    return json.dumps({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "boards": out,
+                       "firsts": firsts(players)}, indent=1) + "\n"
+
+
+def firsts(players):
+    """Who finished each FIRSTS advancement first: [{"key", "title", "player", "time"}], in FIRSTS order.
+    Advancements nobody has yet are left out; the bot announces each one when it first shows up."""
+    out = []
+    for key, title in FIRSTS.items():
+        done = [(p["milestones"][key], p["name"]) for p in players if key in p.get("milestones", {})]
+        if done:
+            when, name = min(done)
+            out.append({"key": key, "title": title, "player": name,
+                        "time": when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+    return out
 
 
 def head(player, skins):

@@ -130,3 +130,47 @@ class BuildWritesJsonTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstsTests(unittest.TestCase):
+    """stats.json "firsts": who got each milestone advancement first, for the bot's announcements."""
+
+    def make_server(self, advancements):
+        """A throwaway server folder: {name: advancements dict} -> players with empty stats."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(tmp))
+        (tmp / "world/players/stats").mkdir(parents=True)
+        (tmp / "world/players/advancements").mkdir(parents=True)
+        cache = []
+        for i, (name, adv) in enumerate(advancements.items()):
+            uuid = "00000000-0000-4000-8000-00000000000{}".format(i)
+            cache.append({"uuid": uuid, "name": name})
+            (tmp / "world/players/stats/{}.json".format(uuid)).write_text('{"stats": {}}')
+            (tmp / "world/players/advancements/{}.json".format(uuid)).write_text(json.dumps(adv))
+        (tmp / "usercache.json").write_text(json.dumps(cache))
+        return json.loads(render_stats_json(load_players(tmp)))["firsts"]
+
+    def test_earliest_player_wins_even_across_time_zones(self):
+        firsts = self.make_server({
+            "Late": {"minecraft:story/mine_diamond": {"criteria": {"d": "2026-10-05 20:00:00 +0000"}, "done": True}},
+            # 15:00 at -0500 is 20:00 UTC minus one minute -> earlier
+            "Early": {"minecraft:story/mine_diamond": {"criteria": {"d": "2026-10-05 14:59:00 -0500"}, "done": True}},
+        })
+        self.assertEqual(firsts, [{"key": "minecraft:story/mine_diamond", "title": "Diamonds!",
+                                   "player": "Early", "time": "2026-10-05T19:59:00Z"}])
+
+    def test_unfinished_and_recipe_advancements_are_ignored(self):
+        firsts = self.make_server({
+            "A": {"minecraft:end/kill_dragon": {"criteria": {"x": "2026-10-05 20:00:00 +0000"}, "done": False},
+                  "minecraft:recipes/misc/diamond": {"criteria": {"x": "2026-10-05 20:00:00 +0000"}, "done": True}},
+        })
+        self.assertEqual(firsts, [])
+
+    def test_order_follows_the_game(self):
+        done = {"criteria": {"x": "2026-10-05 20:00:00 +0000"}, "done": True}
+        firsts = self.make_server({"A": {"minecraft:end/kill_dragon": done, "minecraft:story/enter_the_nether": done}})
+        self.assertEqual([f["key"] for f in firsts], ["minecraft:story/enter_the_nether", "minecraft:end/kill_dragon"])
+
+    def test_fixtures(self):
+        firsts = json.loads(render_stats_json(load_players(FIXTURES)))["firsts"]
+        self.assertEqual([(f["title"], f["player"]) for f in firsts], [("Diamonds!", "CraftyOtter")])

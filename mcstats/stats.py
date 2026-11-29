@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
 
 TICKS_PER_HOUR = 72000  # 20 ticks/second * 3600 seconds
@@ -26,6 +27,32 @@ def count_advancements(advancements):
         and isinstance(value, dict)
         and value.get("done") is True
     )
+
+
+# Advancements the Discord bot announces the first time anyone on the server gets them.
+FIRSTS = {
+    "minecraft:story/enter_the_nether": "We Need to Go Deeper",
+    "minecraft:story/mine_diamond": "Diamonds!",
+    "minecraft:story/enter_the_end": "The End?",
+    "minecraft:end/kill_dragon": "Free the End",
+}
+
+
+def milestone_times(advancements):
+    """When each FIRSTS advancement was finished: {key: aware datetime}. The game stores one time per
+    criterion ("2026-10-05 21:47:33 +0000"); the advancement is done when the last one was met."""
+    out = {}
+    for key in FIRSTS:
+        value = advancements.get(key)
+        if not (isinstance(value, dict) and value.get("done") is True):
+            continue
+        try:
+            times = [datetime.strptime(t, "%Y-%m-%d %H:%M:%S %z") for t in value.get("criteria", {}).values()]
+        except (TypeError, ValueError):
+            continue
+        if times:
+            out[key] = max(times)
+    return out
 
 
 def load_players(server_dir=None):
@@ -57,10 +84,11 @@ def load_players(server_dir=None):
         try:
             with open(path, encoding="utf-8") as f:
                 stats = json.load(f).get("stats", {})
-            advancements = 0  # a player can have stats but no advancements file yet
+            advancements, milestones = 0, {}  # a player can have stats but no advancements file yet
             if adv_path.exists():
                 with open(adv_path, encoding="utf-8") as f:
-                    advancements = count_advancements(json.load(f))
+                    adv = json.load(f)
+                advancements, milestones = count_advancements(adv), milestone_times(adv)
         except ValueError as e:
             # The server may be mid-autosave; this player is picked up on the next build.
             print("warning: skipping {} (unreadable JSON: {})".format(f.name, e), file=sys.stderr)
@@ -76,6 +104,7 @@ def load_players(server_dir=None):
             "mob_kills": custom.get("minecraft:mob_kills", 0),
             "kills": stats.get("minecraft:killed", {}),
             "advancements": advancements,
+            "milestones": milestones,  # FIRSTS key -> when this player finished it
             "distance_blocks": distance_blocks(custom),
             "all_stats": stats,  # every category, for the player's own page
         })
