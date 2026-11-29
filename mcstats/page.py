@@ -189,6 +189,7 @@ def boards(players):
     return [
         ("Most play time", ["Player", "Hours"], [(p["name"], round(p["hours"], 1)) for p in ranked(players, "hours")], "most"),
         ("Most deaths", ["Player", "Deaths"], [(p["name"], p["deaths"]) for p in ranked(players, "deaths")], "fewest"),
+        ("Longest alive right now", ["Player", "Hours"], [(p["name"], round(p["alive_hours"], 1)) for p in ranked(players, "alive_hours")], "most"),
         ("Most mob kills", ["Player", "Mob kills"], [(p["name"], p["mob_kills"]) for p in ranked(players, "mob_kills")], "most"),
         ("Most advancements", ["Player", "Advancements"], [(p["name"], p["advancements"]) for p in ranked(players, "advancements")], "most"),
         ("Most distance traveled", ["Player", "Blocks"], [(p["name"], p["distance_blocks"]) for p in ranked(players, "distance_blocks")], "most"),
@@ -268,8 +269,8 @@ def render_page(players, now=None):
     links = {p["name"]: player_path(p) for p in players}
     sections = [(title, table(headers, rows, crown=crown, links=links)) for title, headers, rows, crown in boards(players)]
     boards_html = ['<section><h2>{}</h2>\n{}</section>'.format(title, t) for title, t in sections]
-    # Two book pages: first three boards on the left, the rest on the right; turn the page for the player list.
-    body = spread(boards_html[:3], boards_html[3:], right_end=turn("players.html", "Players", "next"))
+    # Two book pages: first four boards on the left, the rest on the right; turn the page for the player list.
+    body = spread(boards_html[:4], boards_html[4:], right_end=turn("players.html", "Players", "next"))
     return shell("Server leaderboard", "Server leaderboard", body, now, AGO_JS + "\n" + LIVE_JS,
                  extra='<aside class="live" id="live" hidden></aside>\n', css=FLIP_BACK)
 

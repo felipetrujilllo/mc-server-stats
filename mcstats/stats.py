@@ -71,6 +71,8 @@ def load_players(server_dir=None):
             "name": names.get(uuid, uuid),
             "hours": custom.get("minecraft:play_time", 0) / TICKS_PER_HOUR,
             "deaths": custom.get("minecraft:deaths", 0),
+            # in-game time since they last died (or first joined), counted only while they're on
+            "alive_hours": custom.get("minecraft:time_since_death", 0) / TICKS_PER_HOUR,
             "mob_kills": custom.get("minecraft:mob_kills", 0),
             "kills": stats.get("minecraft:killed", {}),
             "advancements": advancements,

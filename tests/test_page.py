@@ -141,6 +141,10 @@ class RenderPageTests(unittest.TestCase):
         self.assertEqual(name_order(board), ["CraftyOtter", "PixelMoth", "NewbieNova"])
         self.assertEqual([r[1] for r in rows(board)], ["37924", "11354", "15"])
 
+    def test_longest_alive_in_hours(self):
+        board = section(self.html, "Longest alive right now")
+        self.assertEqual([r[1] for r in rows(board)], ["0.5", "0.1", "0.0"])  # 36000, 8000, 2400 ticks
+
     def test_players_with_zero_still_listed(self):
         self.assertIn("NewbieNova", section(self.html, "Most deaths"))
 
@@ -155,9 +159,9 @@ class RenderPageTests(unittest.TestCase):
 
     def test_ties_broken_by_name_and_zero_kills_skipped(self):
         players = [
-            {"name": "Zed_", "uuid": "u-Zed_", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0,
+            {"name": "Zed_", "uuid": "u-Zed_", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "alive_hours": 0,
              "kills": {"minecraft:zombie": 4, "minecraft:cave_spider": 0}},
-            {"name": "Amy", "uuid": "u-Amy", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0,
+            {"name": "Amy", "uuid": "u-Amy", "hours": 1.0, "deaths": 3, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "alive_hours": 0,
              "kills": {"minecraft:zombie": 4}},
         ]
         html = render_page(players)
@@ -170,8 +174,8 @@ class RenderPageTests(unittest.TestCase):
         self.assertEqual(crowned(section(self.html, "Most deaths")), ["NewbieNova"])
         self.assertNotIn('class="top"', section(self.html, "Top killer per mob"))
         players = [
-            {"name": "Amy", "uuid": "u-Amy", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "kills": {}},
-            {"name": "Zed_", "uuid": "u-Zed_", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "kills": {}},
+            {"name": "Amy", "uuid": "u-Amy", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "alive_hours": 0, "kills": {}},
+            {"name": "Zed_", "uuid": "u-Zed_", "hours": 2.0, "deaths": 0, "mob_kills": 0, "advancements": 0, "distance_blocks": 0, "alive_hours": 0, "kills": {}},
         ]
         html = render_page(players)
         self.assertEqual(crowned(section(html, "Most play time")), ["Amy", "Zed_"])
@@ -179,7 +183,7 @@ class RenderPageTests(unittest.TestCase):
         self.assertEqual(crowned(section(html, "Most deaths")), ["Amy", "Zed_"])
 
     def test_names_are_html_escaped(self):
-        players = [{"name": "<b>", "uuid": "u-b", "hours": 1.0, "deaths": 1, "mob_kills": 1, "advancements": 1, "distance_blocks": 0,
+        players = [{"name": "<b>", "uuid": "u-b", "hours": 1.0, "deaths": 1, "mob_kills": 1, "advancements": 1, "distance_blocks": 0, "alive_hours": 0,
                     "kills": {"minecraft:<i>": 2}}]
         html = render_page(players)
         self.assertIn('<a href="players/u-b.html">&lt;b&gt;</a>', html)
@@ -236,7 +240,7 @@ class PlayerPageTests(unittest.TestCase):
 
     def test_player_with_no_stats_still_renders(self):
         nova = {"name": "<Nova>", "uuid": "u1", "hours": 0, "deaths": 0, "mob_kills": 0, "advancements": 0,
-                "distance_blocks": 0, "kills": {}, "all_stats": {}}
+                "distance_blocks": 0, "alive_hours": 0, "kills": {}, "all_stats": {}}
         html = render_player_page(nova, [nova])
         self.assertIn("<h1>&lt;Nova&gt;</h1>", html)
         self.assertIn("Nothing yet.", html)

@@ -5,10 +5,11 @@ running on my home Proxmox server.
 
 ## What works today (Phase 1)
 
-A leaderboard page with six boards, rebuilt every minute from the server's own stats files:
+A leaderboard page with seven boards, rebuilt every minute from the server's own stats files:
 
 - **Most play time**
 - **Most deaths**
+- **Longest alive right now** (in-game hours since their last death)
 - **Most mob kills**
 - **Most advancements** (real ones only; recipe unlocks are skipped)
 - **Most distance traveled** (in blocks, falls not counted)
