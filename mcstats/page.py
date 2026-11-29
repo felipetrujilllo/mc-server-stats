@@ -51,13 +51,13 @@ CSS = """html{background:url(sun.png) right 64px top 0/128px no-repeat,linear-gr
 url(dirt.png) 0 0/64px,url("%s") 0 0/64px;image-rendering:pixelated;
 background-blend-mode:screen,normal,normal,normal,normal}
 body{font-family:Monocraft,monospace;margin:0 0 2rem}
-main{box-sizing:border-box;max-width:64rem;margin:96px auto 0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;
+main{box-sizing:border-box;max-width:64rem;margin:24px auto 0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;
 /* pixel corners: outline drawn by 4 one-axis shadows, so each corner pixel stays empty (stepped look) */
 background:#7a3b22;box-shadow:inset 0 0 0 4px #a0522d,0 -6px #3b1a0e,0 6px #3b1a0e,-6px 0 #3b1a0e,6px 0 #3b1a0e}""" % DIRT + """
 /* book look: leather cover (main), two cream pages, red stitching down the spine */
 .page{padding:.5rem 1.5rem 1rem;background:#f6efd9;box-shadow:inset 0 0 0 4px #dccfae}
 .page:first-child{border-right:4px dashed #b8262c}.page:last-child{border-left:4px dashed #b8262c}
-@media(max-width:700px){main{grid-template-columns:1fr}.page{border:0!important;padding:.5rem 1rem 1rem}aside.toast{position:static;width:fit-content;margin:24px 16px 0 auto}}
+@media(max-width:700px){main{grid-template-columns:1fr}.page{border:0!important;padding:.5rem 1rem 1rem}}
 h2{margin:1rem 0 .5rem;padding:.3rem;text-align:center;font:900 1.1rem Monocraft,monospace;color:#f3e9dc;text-shadow:2px 2px #3e2418;
 background:#8a5a44;box-shadow:inset 0 -4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}
 @font-face{font-family:Monocraft;font-weight:400;src:url(Monocraft.otf)}@font-face{font-family:Monocraft;font-weight:900;src:url(Monocraft-Black.otf)}
@@ -67,8 +67,11 @@ color:transparent;background:linear-gradient(#fff7,#fff7),url(stone.png) 0 0/32p
 filter:drop-shadow(0 2px 0 #3c3c3c) drop-shadow(0 2px 0 #333) drop-shadow(0 2px 0 #2a2a2a) drop-shadow(0 2px 0 #222) drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000)}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #dccfae}
 .n,th:last-child{text-align:right}td.n{white-space:nowrap}
-/* advancement-style toast, bottom right; icon = grass block, like the game's root advancement */
-.toast{position:fixed;right:16px;bottom:16px;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#212121;color:#fff;
+/* status row between the sky and the book: who's online (left) and when the stats were built (right), never over the book */
+.status{box-sizing:border-box;max-width:64rem;margin:40px auto 0;padding:0 6px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:stretch;gap:16px}
+.status>*{margin:0}.status .toast{margin-left:auto}
+/* advancement-style toast; icon = grass block, like the game's root advancement */
+.toast{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#212121;color:#fff;
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 .toast p{margin:0;font-size:.85rem;line-height:1.5}.toast strong{font-weight:400;color:#ff5}
 .toast .icon{width:32px;height:32px;background:url(grass_block_side.png) 0 0/100%}
@@ -78,11 +81,10 @@ body::before{content:"";position:absolute;top:0;left:0;right:0;height:128px;poin
 background:url(\"""" + CLOUDS + """\") 0 0/512px 128px repeat-x;animation:drift 60s linear infinite}
 @keyframes drift{to{background-position-x:512px}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
-/* live box (who's online now), bottom left, same look as the toast; hidden until live.json loads and is fresh */
-.live{position:fixed;left:16px;bottom:16px;max-width:18rem;padding:10px 14px;background:#212121;color:#fff;font-size:.85rem;line-height:1.5;
+/* live box (who's online now), same look as the toast; hidden until live.json loads and is fresh */
+.live{max-width:30rem;padding:10px 14px;background:#212121;color:#fff;font-size:.85rem;line-height:1.5;
 box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
-.live strong{font-weight:400;color:#5f5}.live.off strong{color:#f55}.live p{margin:0}.live ul{margin:.3rem 0 0;padding:0;list-style:none;color:#aaa}
-@media(max-width:700px){aside.live{position:static;width:fit-content;margin:24px auto 0 16px}}
+.live strong{font-weight:400;color:#5f5}.live.off strong{color:#f55}.live p{margin:0}.live p+p{color:#aaa}
 /* player pages: names link to them; back link at the top of the left page */
 td a{color:inherit;text-decoration:none}
 td a.on::after{content:"";display:inline-block;width:8px;height:8px;margin-left:.45rem;vertical-align:1px;background:#5f5;box-shadow:0 0 0 2px #1e6b1e}td a:hover,td a:focus-visible{text-decoration:underline}
@@ -148,8 +150,7 @@ async function live(){try{const r=await fetch("live.json",{cache:"no-store"});if
 if(Date.now()-new Date(d.updated)>18e4)throw 0;L.replaceChildren();L.classList.toggle("off",!d.online);
 L.append(el("strong",d.online?"Server online":"Server offline"));
 if(d.online)L.append(el("p",d.count?d.count+" online: "+d.players.join(", "):"Nobody playing right now"));
-const t=Object.entries(d.today.players||{});if(t.length){L.append(el("p","Today:"));const u=document.createElement("ul");
-t.slice(0,5).forEach(([n,s])=>u.append(el("li",n+" \u00b7 "+dur(s))));L.append(u)}L.hidden=false;dots(d)}catch(e){L.hidden=true;dots(null)}}
+const t=Object.entries(d.today.players||{});if(t.length)L.append(el("p","Today: "+t.slice(0,5).map(([n,s])=>n+" "+dur(s)).join(", ")));L.hidden=false;dots(d)}catch(e){L.hidden=true;dots(null)}}
 live();setInterval(live,3e4);"""
 
 
@@ -238,12 +239,14 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 </head>
 <body>
 <h1>{heading}</h1>
+<div class="status">
+{extra}<aside class="toast"><span class="icon"></span><p><strong>{toast}</strong><br>
+<time datetime="{iso}">{updated}</time></p></aside>
+</div>
 <main>
 {body}
 </main>
-<aside class="toast"><span class="icon"></span><p><strong>{toast}</strong><br>
-<time datetime="{iso}">{updated}</time></p></aside>
-{extra}<script>{script}</script>
+<script>{script}</script>
 </body>
 </html>
 """.format(icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,

@@ -277,6 +277,11 @@ class PlayersPageTests(unittest.TestCase):
         self.assertIn("@view-transition", render_page(self.players))
         self.assertNotIn("@view-transition", render_player_page(self.players[0], self.players))
 
+    def test_status_row_sits_above_the_book_with_a_favicon(self):
+        html = render_page(self.players)
+        self.assertLess(html.index('<div class="status">'), html.index("<main>"))
+        self.assertIn('<link rel="icon" href="data:image/svg+xml', html)
+
     def test_no_players_yet(self):
         self.assertIn("Nobody has played yet.", render_players_page([]))
 
