@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
+from mcstats.pig import PIG_CSS, pig_html
 from mcstats.terrain import caves_html, terrain_css
 
 from mcstats.stats import ADVANCEMENTS_TOTAL, FIRSTS
@@ -55,7 +56,7 @@ CROWN = ("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 
          "<rect y='5' width='8' height='1' fill='%23c8901a'/><g fill='%23e0303a'><rect x='1' y='3' width='1' height='1'/>"
          "<rect x='6' y='3' width='1' height='1'/></g><rect x='3' y='3' width='2' height='1' fill='%2338c8e0'/></svg>")
 
-CSS = terrain_css(DIRT) + """
+CSS = terrain_css(DIRT) + PIG_CSS + """
 /* bottom padding: the three deepest rows of the world (where the diamonds are) show under the book */
 body{font-family:Monocraft,monospace;margin:0;padding-bottom:192px}
 main{box-sizing:border-box;max-width:64rem;margin:96px auto 0;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px;
@@ -285,7 +286,7 @@ def shell(title, heading, body, now, script, base="", toast="Leaderboard updated
 <script>{script}</script>
 </body>
 </html>
-""".format(world=caves_html(), badge=badge, icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
+""".format(world=caves_html() + pig_html(), badge=badge, icon=FAVICON, base=base, title=escape(title), heading=escape(heading), css=CSS + "\n" + css, body=body, toast=toast, extra=extra, script=script,
            iso=now.strftime("%Y-%m-%dT%H:%MZ"), updated=now.strftime("%Y-%m-%d %H:%M UTC"))
 
 
