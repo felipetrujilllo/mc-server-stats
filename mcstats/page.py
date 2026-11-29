@@ -88,7 +88,6 @@ box-shadow:inset 0 0 0 3px #555,0 -3px #000,0 3px #000,-3px 0 #000,3px 0 #000}
 /* player pages: names link to them; back link at the top of the left page */
 td a{color:inherit;text-decoration:none}
 td a.on::after{content:"";display:inline-block;width:8px;height:8px;margin-left:.45rem;vertical-align:1px;background:#5f5;box-shadow:0 0 0 2px #1e6b1e}td a:hover,td a:focus-visible{text-decoration:underline}
-.back{display:inline-block;margin-top:.8rem;color:#6b4232;font-weight:900}.back:hover{color:#3e2418}
 .empty{margin:.3rem .5rem;color:#8a7a5c}
 /* XP bar (player page): advancements done out of all of them, drawn like the game's experience bar */
 .xp{margin:.6rem 0 0;text-align:center}
@@ -100,9 +99,10 @@ td a.on::after{content:"";display:inline-block;width:8px;height:8px;margin-left:
 /* page-turn buttons: sit at the bottom corner of a book page, same pixel look as the headings */
 .page{display:flex;flex-direction:column}
 .turn{margin:auto 0 0;padding-top:1.2rem;align-self:flex-end}.turn.prev{align-self:flex-start}
-.turn a{display:inline-block;padding:.35rem .9rem;font:900 .95rem Monocraft,monospace;color:#f3e9dc;text-decoration:none;text-shadow:2px 2px #3e2418;
+.crumbs{display:flex;flex-wrap:wrap;gap:12px;margin:1rem 3px .2rem}
+.turn a,.crumbs a{display:inline-block;padding:.35rem .9rem;font:900 .95rem Monocraft,monospace;color:#f3e9dc;text-decoration:none;text-shadow:2px 2px #3e2418;
 background:#8a5a44;box-shadow:inset 0 -4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}
-.turn a:hover,.turn a:focus-visible{background:#9c6a52;outline:none}.turn a:active{box-shadow:inset 0 4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}"""
+.turn a:hover,.turn a:focus-visible,.crumbs a:hover,.crumbs a:focus-visible{background:#9c6a52;outline:none}.turn a:active,.crumbs a:active{box-shadow:inset 0 4px #6b4232,0 -3px #3e2418,0 3px #3e2418,-3px 0 #3e2418,3px 0 #3e2418}"""
 
 # Page flip between the leaderboard and players spreads (browsers with cross-page view transitions; others just change page).
 # The styles come from the page being opened: players.html turns forward, index.html turns back. Player pages don't opt in.
@@ -265,10 +265,10 @@ def spread(left, right, left_end="", right_end=""):
         "\n".join(left + [left_end]).strip(), "\n".join(right + [right_end]).strip())
 
 
-def book(sections, left_end="", right_end=""):
+def book(sections, left_end="", right_end="", left_extra=0):
     """Two book pages from (title, html) sections: fill the left page with about half the rows, the rest go right."""
     sizes = [max(1, html.count("<tr>")) + 2 for _, html in sections]  # +2 for the heading
-    left, total, half = 0, 0, sum(sizes) / 2
+    left, total, half = 0, left_extra, (sum(sizes) + left_extra) / 2  # left_extra: rows' worth of things above the first section
     while left < len(sections) - 1 and total + sizes[left] / 2 <= half:
         total += sizes[left]
         left += 1
@@ -385,14 +385,17 @@ def render_player_page(player, players, now=None):
                                       [(label, value, "#{} of {}".format(rank(players, player, key), n)) for label, value, key in overview]))]
     stats = player.get("all_stats", {})
     custom = stats.get("minecraft:custom", {})
-    sections.append(("General", kv_table(["Stat", "Value"], [general_row(k, v) for k, v in sorted(custom.items())])
-                     if custom else '<p class="empty">Nothing yet.</p>'))
     for key, title, first in CATEGORIES:
         counts = {k: v for k, v in stats.get(key, {}).items() if v > 0}
         if counts:
             rows = [(pretty(k), "{:,}".format(v)) for k, v in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
             sections.append((title, kv_table([first, "Count"], rows)))
-    body = book(sections).replace('<div class="page">\n', '<div class="page">\n<a class="back" href="index.html">&laquo; Leaderboard</a>\n' + xp_bar(player["advancements"]) + "\n", 1)
+    # the long general list goes last, so the book puts it on the right page under the shorter lists
+    sections.append(("General", kv_table(["Stat", "Value"], sorted(general_row(k, v) for k, v in custom.items()))
+                     if custom else '<p class="empty">Nothing yet.</p>'))
+    top = ('<nav class="crumbs"><a href="index.html">&#9664; Leaderboard</a><a href="players.html">Players</a></nav>\n'
+           + xp_bar(player["advancements"]) + "\n")
+    body = book(sections, left_extra=5).replace('<div class="page">\n', '<div class="page">\n' + top, 1)
     # <base> makes the textures, fonts and links resolve from the site root, since this page sits in players/.
     return shell(player["name"] + " - Server stats", player["name"], body, now, AGO_JS,
                  base='<base href="../">\n', toast="Stats updated!")

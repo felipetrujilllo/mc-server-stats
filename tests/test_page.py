@@ -228,6 +228,14 @@ class PlayerPageTests(unittest.TestCase):
         self.assertEqual(general["Damage dealt"], "922.5 hearts")
         self.assertEqual(general["Jump"], "4,821")
 
+    def test_general_goes_on_the_right_page(self):
+        left, right = self.html.split('<div class="page">')[1:3]
+        self.assertIn("<h2>Overview</h2>", left)
+        self.assertIn("<h2>General</h2>", right)
+
+    def test_buttons_back_to_leaderboard_and_players(self):
+        self.assertIn('<nav class="crumbs"><a href="index.html">&#9664; Leaderboard</a><a href="players.html">Players</a></nav>', self.html)
+
     def test_categories_highest_first_and_empty_ones_skipped(self):
         self.assertEqual(rows(section(self.html, "Blocks mined"))[0], ["Stone", "5,230"])
         self.assertEqual(rows(section(self.html, "Killed by"))[-1], ["Player", "1"])
